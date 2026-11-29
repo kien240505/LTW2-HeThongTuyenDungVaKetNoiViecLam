@@ -1,0 +1,6 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+  <rect width="120" height="120" rx="24" fill="#005baa"/>
+  <ellipse cx="60" cy="46" rx="22" ry="14" fill="none" stroke="#ffffff" stroke-width="4.5" transform="rotate(-25 60 46)"/>
+  <circle cx="60" cy="46" r="9" fill="#ffffff"/>
+  <text x="60" y="88" font-family="'Inter', Arial, sans-serif" font-weight="900" font-size="22" fill="#ffffff" text-anchor="middle" letter-spacing="2">VNPT</text>
+</svg>

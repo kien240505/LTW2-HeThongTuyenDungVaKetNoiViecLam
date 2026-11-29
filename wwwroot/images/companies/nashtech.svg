@@ -1,0 +1,5 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+  <rect width="120" height="120" rx="24" fill="#002b49"/>
+  <path d="M40 32 L56 32 L78 68 L78 32 L90 32 L90 84 L74 84 L52 48 L52 84 L40 84 Z" fill="#00a3e0"/>
+  <text x="60" y="104" font-family="'Inter', Arial, sans-serif" font-weight="700" font-size="12" fill="#ffffff" text-anchor="middle" letter-spacing="1">NashTech</text>
+</svg>

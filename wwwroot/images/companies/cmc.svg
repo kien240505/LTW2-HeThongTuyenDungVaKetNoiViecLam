@@ -1,0 +1,6 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+  <rect width="120" height="120" rx="24" fill="#0072bc"/>
+  <polygon points="60,26 86,42 86,68 60,84 34,68 34,42" fill="none" stroke="#38bdf8" stroke-width="4"/>
+  <text x="60" y="62" font-family="'Inter', Arial, sans-serif" font-weight="900" font-size="24" fill="#ffffff" text-anchor="middle">CMC</text>
+  <text x="60" y="78" font-family="'Inter', Arial, sans-serif" font-weight="700" font-size="11" fill="#bae6fd" text-anchor="middle" letter-spacing="2">GLOBAL</text>
+</svg>

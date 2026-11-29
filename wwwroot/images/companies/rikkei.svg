@@ -1,0 +1,6 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+  <rect width="120" height="120" rx="24" fill="#d32f2f"/>
+  <rect x="36" y="26" width="48" height="48" rx="10" fill="#ffffff"/>
+  <text x="60" y="61" font-family="'Inter', Arial, sans-serif" font-weight="900" font-size="34" fill="#d32f2f" text-anchor="middle">R</text>
+  <text x="60" y="98" font-family="'Inter', Arial, sans-serif" font-weight="800" font-size="14" fill="#ffffff" text-anchor="middle" letter-spacing="1">RIKKEISOFT</text>
+</svg>

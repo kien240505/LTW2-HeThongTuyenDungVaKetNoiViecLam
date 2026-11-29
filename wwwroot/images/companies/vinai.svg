@@ -1,0 +1,10 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+  <rect width="120" height="120" rx="24" fill="#1b365d"/>
+  <circle cx="60" cy="42" r="8" fill="#eab308"/>
+  <circle cx="40" cy="58" r="6" fill="#38bdf8"/>
+  <circle cx="80" cy="58" r="6" fill="#38bdf8"/>
+  <line x1="60" y1="42" x2="40" y2="58" stroke="#ffffff" stroke-width="3"/>
+  <line x1="60" y1="42" x2="80" y2="58" stroke="#ffffff" stroke-width="3"/>
+  <line x1="40" y1="58" x2="80" y2="58" stroke="#ffffff" stroke-width="2"/>
+  <text x="60" y="88" font-family="'Inter', Arial, sans-serif" font-weight="900" font-size="20" fill="#ffffff" text-anchor="middle">VinAI</text>
+</svg>

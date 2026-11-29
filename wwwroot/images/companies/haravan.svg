@@ -1,0 +1,7 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+  <rect width="120" height="120" rx="24" fill="#2250f4"/>
+  <path d="M36 46 L84 46 L76 74 L44 74 Z" fill="#ffffff"/>
+  <circle cx="48" cy="84" r="6" fill="#ff6b00"/>
+  <circle cx="72" cy="84" r="6" fill="#ff6b00"/>
+  <text x="60" y="38" font-family="'Inter', Arial, sans-serif" font-weight="900" font-size="14" fill="#ffffff" text-anchor="middle">HARAVAN</text>
+</svg>

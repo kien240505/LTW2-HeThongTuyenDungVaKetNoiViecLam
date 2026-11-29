@@ -1,0 +1,6 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+  <rect width="120" height="120" rx="24" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/>
+  <ellipse cx="60" cy="46" rx="26" ry="16" fill="none" stroke="#ea1c24" stroke-width="5"/>
+  <line x1="60" y1="30" x2="60" y2="62" stroke="#ea1c24" stroke-width="5"/>
+  <text x="60" y="88" font-family="'Inter', Arial, sans-serif" font-weight="900" font-size="20" fill="#1e293b" text-anchor="middle" letter-spacing="1">BOSCH</text>
+</svg>

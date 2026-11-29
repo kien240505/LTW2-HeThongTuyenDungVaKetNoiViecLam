@@ -1,0 +1,5 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+  <rect width="120" height="120" rx="24" fill="#00b14f"/>
+  <path d="M34 52 C34 38, 54 36, 60 48 C66 36, 86 38, 86 52 C86 70, 60 84, 60 84 C60 84, 34 70, 34 52 Z" fill="none" stroke="#ffffff" stroke-width="6"/>
+  <text x="60" y="66" font-family="'Inter', Arial, sans-serif" font-weight="900" font-size="22" fill="#ffffff" text-anchor="middle">Grab</text>
+</svg>

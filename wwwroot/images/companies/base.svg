@@ -1,0 +1,7 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+  <rect width="120" height="120" rx="24" fill="#4f46e5"/>
+  <polygon points="60,26 86,40 86,70 60,84 34,70 34,40" fill="#6366f1"/>
+  <polyline points="34,40 60,54 86,40" fill="none" stroke="#ffffff" stroke-width="3"/>
+  <line x1="60" y1="54" x2="60" y2="84" stroke="#ffffff" stroke-width="3"/>
+  <text x="60" y="104" font-family="'Inter', Arial, sans-serif" font-weight="800" font-size="14" fill="#ffffff" text-anchor="middle">Base.vn</text>
+</svg>

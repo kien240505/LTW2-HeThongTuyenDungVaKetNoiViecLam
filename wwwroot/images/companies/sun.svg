@@ -1,0 +1,6 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+  <rect width="120" height="120" rx="24" fill="#ff4d4d"/>
+  <circle cx="60" cy="48" r="22" fill="#ffffff"/>
+  <text x="60" y="58" font-family="'Inter', Arial, sans-serif" font-weight="900" font-size="28" fill="#ff4d4d" text-anchor="middle">*</text>
+  <text x="60" y="92" font-family="'Inter', Arial, sans-serif" font-weight="800" font-size="18" fill="#ffffff" text-anchor="middle">Sun* Inc.</text>
+</svg>

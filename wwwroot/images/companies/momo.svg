@@ -1,0 +1,8 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+  <rect width="120" height="120" rx="24" fill="#a50064"/>
+  <circle cx="48" cy="48" r="14" fill="#ffffff"/>
+  <circle cx="72" cy="48" r="14" fill="#ffffff"/>
+  <circle cx="48" cy="48" r="6" fill="#a50064"/>
+  <circle cx="72" cy="48" r="6" fill="#a50064"/>
+  <text x="60" y="88" font-family="'Inter', Arial, sans-serif" font-weight="900" font-size="22" fill="#ffffff" text-anchor="middle">MoMo</text>
+</svg>
