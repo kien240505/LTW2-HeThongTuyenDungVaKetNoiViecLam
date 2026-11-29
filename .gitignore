@@ -1,0 +1,26 @@
+## Visual Studio / VS Code
+.vs/
+.vscode/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+## Build outputs & dependencies
+bin/
+obj/
+Debug/
+Release/
+x64/
+x86/
+[Bb]in/
+[Oo]bj/
+
+## Logs & Temp files
+Logs/
+*.log
+*.tmp
+scratch/
+
+## User secrets & local appsettings
+appsettings.*.local.json

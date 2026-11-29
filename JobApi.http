@@ -1,0 +1,66 @@
+@JobApi_HostAddress = https://localhost:7003
+
+### Lấy thông tin môi trường
+GET {{JobApi_HostAddress}}/api/files/environment
+Accept: application/json
+
+### Upload 1 file ảnh
+POST {{JobApi_HostAddress}}/api/files/upload
+Content-Type: multipart/form-data; boundary=boundary
+
+--boundary
+Content-Disposition: form-data; name="file"; filename="test.jpg"
+Content-Type: image/jpeg
+
+< ./test.jpg
+--boundary--
+
+### Upload nhiều file ảnh cùng lúc
+POST {{JobApi_HostAddress}}/api/files/upload-multiple
+Content-Type: multipart/form-data; boundary=boundary
+
+--boundary
+Content-Disposition: form-data; name="files"; filename="avatar1.png"
+Content-Type: image/png
+
+< ./avatar1.png
+--boundary
+Content-Disposition: form-data; name="files"; filename="avatar2.jpg"
+Content-Type: image/jpeg
+
+< ./avatar2.jpg
+--boundary--
+
+### Upload file Word (.docx)
+POST {{JobApi_HostAddress}}/api/files/upload
+Content-Type: multipart/form-data; boundary=boundary
+
+--boundary
+Content-Disposition: form-data; name="file"; filename="document.docx"
+Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document
+
+< ./document.docx
+--boundary--
+
+### Upload file Excel (.xlsx)
+POST {{JobApi_HostAddress}}/api/files/upload
+Content-Type: multipart/form-data; boundary=boundary
+
+--boundary
+Content-Disposition: form-data; name="file"; filename="data.xlsx"
+Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+
+< ./data.xlsx
+--boundary--
+
+### Upload file PowerPoint (.pptx)
+POST {{JobApi_HostAddress}}/api/files/upload
+Content-Type: multipart/form-data; boundary=boundary
+
+--boundary
+Content-Disposition: form-data; name="file"; filename="presentation.pptx"
+Content-Type: application/vnd.openxmlformats-officedocument.presentationml.presentation
+
+< ./presentation.pptx
+--boundary--
+
