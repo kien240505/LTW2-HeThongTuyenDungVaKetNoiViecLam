@@ -1,0 +1,25 @@
+namespace JobApi.DTOs;
+
+public class JobResponseDto
+{
+    public int Id { get; set; }
+    public string Title { get; set; } = "";
+    public string Description { get; set; } = "";
+    public string Requirements { get; set; } = "";
+    public string Benefits { get; set; } = "";
+    public decimal Salary { get; set; }
+    public decimal? SalaryMin { get; set; }
+    public decimal? SalaryMax { get; set; }
+    public string CompanyName { get; set; } = "";
+    public string? CompanyLogoUrl { get; set; } = "";
+    public string Location { get; set; } = "";
+    public string JobType { get; set; } = "";
+    public string ExperienceLevel { get; set; } = "";
+    public int? CompanyId { get; set; }
+    public int? CategoryId { get; set; }
+    public string? CategoryName { get; set; }
+    public DateTime? Deadline { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public bool IsActive { get; set; } = true;
+    public List<string> Skills { get; set; } = new();
+}
