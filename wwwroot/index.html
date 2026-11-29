@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CareerVibe - Khám Phá Việc Làm & Tạo CV Chuyên Nghiệp</title>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="css/style.css?v=3.2">
+</head>
+<body>
+
+    <!-- Header Navigation -->
+    <header class="site-header">
+        <div class="container nav-wrapper">
+            <!-- Brand Logo -->
+            <a href="#" class="brand-logo" onclick="scrollToSection('heroSection')">
+                <div class="brand-icon">
+                    <i class="fa-solid fa-bolt-lightning"></i>
+                </div>
+                <span class="brand-name">CareerVibe</span>
+                <span class="brand-badge">PRO</span>
+            </a>
+
+            <!-- Nav Links -->
+            <ul class="nav-menu">
+                <li><a class="nav-link active" onclick="scrollToSection('jobsSection')"><i class="fa-solid fa-briefcase"></i> Việc làm</a></li>
+                <li><a class="nav-link" onclick="scrollToSection('cvBuilderSection')"><i class="fa-solid fa-file-lines"></i> Tạo CV Online</a></li>
+                <li><a class="nav-link" onclick="scrollToSection('companiesSection')"><i class="fa-solid fa-building"></i> Top Công ty</a></li>
+                <li><a class="nav-link" onclick="openFavoritesModal()" style="cursor:pointer;"><i class="fa-solid fa-heart" style="color:#f43f5e;"></i> Việc làm đã lưu <span id="navFavBadge" class="badge" style="background:#ffe4e6; color:#e11d48; font-size:0.75rem; padding:2px 7px; border-radius:999px; display:none; margin-left:4px; font-weight:700;">0</span></a></li>
+            </ul>
+
+            <!-- Auth & Actions -->
+            <div class="nav-actions">
+                <!-- Logged Out Buttons -->
+                <div id="navAuthActions" style="display: flex; gap: 10px; align-items:center;">
+                    <a href="recruiter.html" class="btn btn-outline btn-sm" style="border-color:#0891b2; color:#0891b2; text-decoration:none;">
+                        <i class="fa-solid fa-building"></i> Tuyển dụng
+                    </a>
+                    <button class="btn btn-outline btn-sm" onclick="openAuthModal('login')">Đăng nhập</button>
+                    <button class="btn btn-primary btn-sm" onclick="openAuthModal('register')">Đăng ký</button>
+                </div>
+
+                <!-- Logged In User Menu -->
+                <div id="navUserMenu" class="user-profile-menu" style="display: none;">
+                    <div id="userBtn" class="user-btn">
+                        <div id="userAvatarText" class="user-avatar-sm">U</div>
+                        <span id="userNameText" class="user-name-text">Ứng viên</span>
+                        <i class="fa-solid fa-angle-down" style="font-size: 0.75rem; color: var(--text-muted);"></i>
+                    </div>
+
+                    <div id="userDropdown" class="user-dropdown">
+                        <div class="dropdown-header">
+                            <div style="font-size: 0.82rem; color: var(--text-muted);">Vai trò tài khoản</div>
+                            <div id="userRoleText" class="dropdown-role">Ứng viên</div>
+                        </div>
+                        <div class="dropdown-item" onclick="openMyApplicationsModal()">
+                            <i class="fa-solid fa-paper-plane" style="color: var(--primary);"></i> Việc làm đã nộp
+                        </div>
+                        <div class="dropdown-item" onclick="openFavoritesModal()">
+                            <i class="fa-solid fa-heart" style="color: #f43f5e;"></i> Việc làm đã lưu (<span id="userFavCount">0</span>)
+                        </div>
+                        <a href="recruiter.html" id="dropdownRecruiterLink" class="dropdown-item recruiter-only" style="color:#0891b2; font-weight:700; text-decoration:none; display:none;">
+                            <i class="fa-solid fa-briefcase"></i> Kênh Nhà Tuyển Dụng
+                        </a>
+                        <a href="admin.html" id="dropdownAdminLink" class="dropdown-item admin-only" style="color:var(--secondary); font-weight:700; text-decoration:none; display:none;">
+                            <i class="fa-solid fa-shield-halved"></i> Trang Quản Trị Hệ Thống
+                        </a>
+                        <div class="dropdown-divider"></div>
+                        <div class="dropdown-item" onclick="logout()" style="color: var(--accent-coral);">
+                            <i class="fa-solid fa-right-from-bracket"></i> Đăng xuất
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CTA Button -->
+                <button class="btn btn-primary btn-sm" onclick="openPostJobModal()">
+                    <i class="fa-solid fa-plus"></i> Đăng tin
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section with Search Box -->
+    <section id="heroSection" class="hero-section">
+        <div class="container">
+            <div class="hero-content">
+                <div class="hero-pill">
+                    <i class="fa-solid fa-fire"></i> <span id="heroStatsText">Cơ hội việc làm bứt phá cập nhật thời gian thực</span>
+                </div>
+                <h1 class="hero-title">
+                    Khởi tạo sự nghiệp cùng <br><span class="gradient-text">CareerVibe Platform</span>
+                </h1>
+                <p class="hero-desc">
+                    Nền tảng kết nối nhân tài hàng đầu với các doanh nghiệp công nghệ uy tín. Tìm kiếm công việc mơ ước và tạo CV chuẩn quốc tế chỉ trong 3 phút.
+                </p>
+            </div>
+
+            <!-- Floating Multi-criteria Search Box -->
+            <div class="search-widget-container">
+                <form id="searchForm" class="search-box-grid">
+                    <div class="search-field">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="text" id="searchKeyword" placeholder="Vị trí, kỹ năng (React, .NET, Python, Designer...)" autocomplete="off">
+                    </div>
+                    <div class="search-field">
+                        <i class="fa-solid fa-location-dot"></i>
+                        <select id="filterLocation">
+                            <option value="">Tất cả địa điểm</option>
+                            <option value="Hà Nội">Hà Nội</option>
+                            <option value="TP.HCM">TP. Hồ Chí Minh</option>
+                            <option value="Đà Nẵng">Đà Nẵng</option>
+                            <option value="Remote">Làm việc từ xa (Remote)</option>
+                        </select>
+                    </div>
+                    <div class="search-field">
+                        <i class="fa-solid fa-layer-group"></i>
+                        <select id="filterCategory">
+                            <option value="">Tất cả ngành nghề</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-lg" style="height: 100%;">
+                        <i class="fa-solid fa-search"></i> Tìm kiếm
+                    </button>
+                </form>
+            </div>
+
+            <!-- Quick Filter Tags -->
+            <div class="quick-tags">
+                <span class="quick-tags-label">Gợi ý tìm kiếm:</span>
+                <span class="tag-pill" data-tag=".NET">#.NET Core</span>
+                <span class="tag-pill" data-tag="React">#React</span>
+                <span class="tag-pill" data-tag="Figma">#UI/UX Design</span>
+                <span class="tag-pill" data-tag="Python">#Data & AI</span>
+                <span class="tag-pill" data-tag="Remote">#Remote Work</span>
+                <span class="tag-pill" data-tag="Senior">#Lương 30M+</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Stats Section -->
+    <section class="stats-section">
+        <div class="container stats-grid">
+            <div class="stat-item">
+                <div class="stat-icon"><i class="fa-solid fa-briefcase"></i></div>
+                <div class="stat-info">
+                    <h4 id="statJobsCount">0</h4>
+                    <p>Việc làm trong Database</p>
+                </div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-icon" style="background:#ede9fe; color:var(--secondary);"><i class="fa-solid fa-building-shield"></i></div>
+                <div class="stat-info">
+                    <h4 id="statCompaniesCount">0</h4>
+                    <p>Doanh nghiệp đối tác</p>
+                </div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-icon" style="background:#ecfdf5; color:var(--accent-emerald);"><i class="fa-solid fa-layer-group"></i></div>
+                <div class="stat-info">
+                    <h4 id="statCategoriesCount">0</h4>
+                    <p>Ngành nghề tuyển dụng</p>
+                </div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-icon" style="background:#fff1f2; color:var(--accent-coral);"><i class="fa-solid fa-file-signature"></i></div>
+                <div class="stat-info">
+                    <h4 id="statAppsCount">0</h4>
+                    <p>Lượt nộp hồ sơ thực tế</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Content Container -->
+    <main class="container" style="padding-top: 40px;">
+
+        <!-- Section: Jobs Directory -->
+        <section id="jobsSection" style="margin-bottom: 50px;">
+            <div class="section-header">
+                <div class="section-title-wrap">
+                    <h2>Cơ Hội Việc Làm Nổi Bật</h2>
+                    <p id="jobsCountText">Đang tải danh sách việc làm...</p>
+                </div>
+                <div class="section-tabs">
+                    <button class="tab-btn active" onclick="loadJobs()">Tất cả</button>
+                    <button class="tab-btn" onclick="loadJobs({jobType: 'Full-time'})">Toàn thời gian</button>
+                    <button class="tab-btn" onclick="loadJobs({location: 'Remote'})">Remote</button>
+                    <button class="tab-btn" id="tabFavJobs" onclick="showFavoriteJobsTab()" style="color:#e11d48;"><i class="fa-solid fa-heart"></i> Đã lưu (<span id="tabFavCount">0</span>)</button>
+                </div>
+            </div>
+
+            <!-- Jobs Grid -->
+            <div id="jobsGrid" class="jobs-grid">
+                <!-- Dynamic Job Cards will render here -->
+            </div>
+        </section>
+
+        <!-- CV Builder Promo Banner -->
+        <div class="cv-promo-banner">
+            <div class="cv-promo-text">
+                <h2>Tạo CV Online Chuyên Nghiệp - Hoàn Toàn Miễn Phí</h2>
+                <p>Khác biệt với hàng ngàn ứng viên bằng mẫu CV hiện đại, thông minh. Xem trước trực tiếp theo thời gian thực và xuất file PDF chuẩn A4 sắc nét.</p>
+                <button class="btn btn-primary btn-lg" onclick="scrollToSection('cvBuilderSection')">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Bắt đầu tạo CV ngay
+                </button>
+            </div>
+            <div style="font-size: 5rem; opacity: 0.25; display: none; @media(min-width: 768px){display:block;}">
+                <i class="fa-solid fa-file-invoice"></i>
+            </div>
+        </div>
+
+        <!-- Section: Featured Companies -->
+        <section id="companiesSection" style="margin-bottom: 60px;">
+            <div class="section-header">
+                <div class="section-title-wrap">
+                    <h2>Top Doanh Nghiệp Hàng Đầu</h2>
+                    <p>Khám phá môi trường làm việc tốt nhất được bình chọn bởi cộng đồng</p>
+                </div>
+            </div>
+            <div id="companiesGrid" class="companies-grid">
+                <!-- Dynamic Companies render here -->
+            </div>
+        </section>
+
+        <!-- Section: Real-time Online CV Builder -->
+        <section id="cvBuilderSection" style="margin-bottom: 80px;">
+            <div class="section-header">
+                <div class="section-title-wrap">
+                    <h2><i class="fa-solid fa-wand-magic-sparkles" style="color:var(--primary);"></i> Trình Tạo CV Chuẩn Quốc Tế CareerVibe</h2>
+                    <p>Nhập thông tin bên trái & quan sát CV hiển thị trực quan theo chuẩn trang in A4 ở bên phải</p>
+                </div>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                    <button class="btn btn-outline" onclick="saveCvForApplication()"><i class="fa-solid fa-cloud-arrow-up"></i> Lưu làm CV ứng tuyển</button>
+                    <button class="btn btn-primary" onclick="printCV()"><i class="fa-solid fa-print"></i> Tải PDF / In</button>
+                </div>
+            </div>
+
+            <div class="cv-builder-wrapper">
+                <!-- Left: Form inputs -->
+                <div class="cv-editor-card">
+                    <!-- Theme & Tools Bar -->
+                    <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:12px 16px; margin-bottom:20px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                            <div>
+                                <div style="font-size:0.8rem; font-weight:700; color:#334155; margin-bottom:6px;"><i class="fa-solid fa-palette"></i> Màu chủ đạo CV:</div>
+                                <div style="display:flex; gap:8px;" id="cvThemeColorPickers">
+                                    <button type="button" onclick="setThemeColor('#4f46e5')" class="theme-color-btn active" style="background:#4f46e5;" title="Tím Indigo"></button>
+                                    <button type="button" onclick="setThemeColor('#2563eb')" class="theme-color-btn" style="background:#2563eb;" title="Xanh Dương"></button>
+                                    <button type="button" onclick="setThemeColor('#059669')" class="theme-color-btn" style="background:#059669;" title="Xanh Ngọc"></button>
+                                    <button type="button" onclick="setThemeColor('#0891b2')" class="theme-color-btn" style="background:#0891b2;" title="Xanh Cyan"></button>
+                                    <button type="button" onclick="setThemeColor('#e11d48')" class="theme-color-btn" style="background:#e11d48;" title="Đỏ Ruby"></button>
+                                    <button type="button" onclick="setThemeColor('#0f172a')" class="theme-color-btn" style="background:#0f172a;" title="Đen Lịch Lãm"></button>
+                                </div>
+                            </div>
+                            <div style="display:flex; gap:8px;">
+                                <button type="button" class="btn btn-outline btn-sm" onclick="fillSampleCV()" style="font-size:0.78rem;">
+                                    <i class="fa-solid fa-wand-magic-sparkles" style="color:var(--primary);"></i> Điền mẫu gợi ý
+                                </button>
+                                <button type="button" class="btn btn-outline btn-sm" onclick="clearCVForm()" style="font-size:0.78rem; color:#64748b;">
+                                    <i class="fa-solid fa-rotate-left"></i> Làm mới
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 1. Thông tin cá nhân -->
+                    <h3><i class="fa-solid fa-id-card"></i> 1. Thông tin cá nhân & Ảnh đại diện</h3>
+                    <div style="display:flex; gap:16px; align-items:center; margin-bottom:16px; background:#f8fafc; padding:12px; border-radius:10px; border:1px dashed #cbd5e1;">
+                        <div id="cvAvatarPreviewWrap" style="width:58px; height:58px; border-radius:50%; background:#e2e8f0; display:flex; align-items:center; justify-content:center; color:#64748b; font-size:1.4rem; overflow:hidden; flex-shrink:0;">
+                            <i class="fa-solid fa-user"></i>
+                        </div>
+                        <div style="flex:1;">
+                            <label style="font-size:0.8rem; font-weight:700; color:#334155; display:block; margin-bottom:4px;">Ảnh chân dung / Avatar trên CV</label>
+                            <div style="display:flex; gap:8px; align-items:center;">
+                                <label class="btn btn-outline btn-sm" style="cursor:pointer; font-size:0.75rem; padding:4px 8px;">
+                                    <i class="fa-solid fa-camera"></i> Tải ảnh từ máy
+                                    <input type="file" id="cvAvatarFile" accept="image/*" style="display:none;" onchange="handleCvAvatarUpload(event)">
+                                </label>
+                                <button type="button" class="btn btn-sm" onclick="removeCvAvatar()" style="background:#fff; border:1px solid #e2e8f0; color:#64748b; font-size:0.75rem; padding:4px 8px;">
+                                    Bỏ ảnh
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Họ và tên</label>
+                            <input type="text" id="cvInputName" class="form-control cv-sync-input" placeholder="Nguyễn Văn Anh">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Chức danh / Vị trí ứng tuyển</label>
+                            <input type="text" id="cvInputTitle" class="form-control cv-sync-input" placeholder="Fullstack .NET & React Engineer">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Email liên hệ</label>
+                            <input type="email" id="cvInputEmail" class="form-control cv-sync-input" placeholder="email@gmail.com">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Số điện thoại</label>
+                            <input type="text" id="cvInputPhone" class="form-control cv-sync-input" placeholder="0912 345 678">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Địa chỉ</label>
+                            <input type="text" id="cvInputAddress" class="form-control cv-sync-input" placeholder="Hà Nội, Việt Nam">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Link Portfolio / LinkedIn / GitHub</label>
+                            <input type="text" id="cvInputPortfolio" class="form-control cv-sync-input" placeholder="linkedin.com/in/yourname">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Mục tiêu / Giới thiệu bản thân</label>
+                        <textarea id="cvInputSummary" class="form-control cv-sync-input" placeholder="Tóm tắt ngắn gọn năng lực chuyên môn, kinh nghiệm thực chiến và định hướng phát triển..."></textarea>
+                    </div>
+
+                    <!-- 2. Kinh nghiệm làm việc -->
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:28px; margin-bottom:12px;">
+                        <h3 style="margin:0;"><i class="fa-solid fa-briefcase"></i> 2. Kinh nghiệm làm việc</h3>
+                        <button type="button" class="btn btn-outline btn-sm" onclick="addCvExperience()" style="font-size:0.78rem; border-color:#0891b2; color:#0891b2;">
+                            <i class="fa-solid fa-plus"></i> Thêm kinh nghiệm
+                        </button>
+                    </div>
+                    <div id="cvExperienceList">
+                        <!-- Dynamic Experience Inputs -->
+                    </div>
+
+                    <!-- 3. Học vấn & Bằng cấp -->
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:28px; margin-bottom:12px;">
+                        <h3 style="margin:0;"><i class="fa-solid fa-graduation-cap"></i> 3. Học vấn & Bằng cấp</h3>
+                        <button type="button" class="btn btn-outline btn-sm" onclick="addCvEducation()" style="font-size:0.78rem; border-color:#0891b2; color:#0891b2;">
+                            <i class="fa-solid fa-plus"></i> Thêm học vấn
+                        </button>
+                    </div>
+                    <div id="cvEducationList">
+                        <!-- Dynamic Education Inputs -->
+                    </div>
+
+                    <!-- 4. Dự án & Hoạt động -->
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:28px; margin-bottom:12px;">
+                        <h3 style="margin:0;"><i class="fa-solid fa-diagram-project"></i> 4. Dự án nổi bật & Hoạt động</h3>
+                        <button type="button" class="btn btn-outline btn-sm" onclick="addCvProject()" style="font-size:0.78rem; border-color:#0891b2; color:#0891b2;">
+                            <i class="fa-solid fa-plus"></i> Thêm dự án
+                        </button>
+                    </div>
+                    <div id="cvProjectList">
+                        <!-- Dynamic Project Inputs -->
+                    </div>
+
+                    <!-- 5. Kỹ năng chuyên môn -->
+                    <h3 style="margin-top: 28px;"><i class="fa-solid fa-code"></i> 5. Kỹ năng chuyên môn</h3>
+                    <div class="form-group">
+                        <label class="form-label">Danh sách kỹ năng (ngăn cách bởi dấu phẩy)</label>
+                        <input type="text" id="cvInputSkills" class="form-control cv-sync-input" placeholder="C#, ASP.NET Core, React, SQL Server, Docker, TypeScript">
+                        
+                        <div style="margin-top:8px;">
+                            <span style="font-size:0.75rem; color:#64748b; font-weight:600; display:block; margin-bottom:4px;">Gợi ý kỹ năng nhanh (bấm để thêm):</span>
+                            <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                                <span class="cv-skill-suggest-chip" onclick="addSkillChip('C#')">+ C#</span>
+                                <span class="cv-skill-suggest-chip" onclick="addSkillChip('ASP.NET Core')">+ ASP.NET Core</span>
+                                <span class="cv-skill-suggest-chip" onclick="addSkillChip('React')">+ React</span>
+                                <span class="cv-skill-suggest-chip" onclick="addSkillChip('TypeScript')">+ TypeScript</span>
+                                <span class="cv-skill-suggest-chip" onclick="addSkillChip('SQL Server')">+ SQL Server</span>
+                                <span class="cv-skill-suggest-chip" onclick="addSkillChip('Docker')">+ Docker</span>
+                                <span class="cv-skill-suggest-chip" onclick="addSkillChip('Git')">+ Git</span>
+                                <span class="cv-skill-suggest-chip" onclick="addSkillChip('REST API')">+ REST API</span>
+                                <span class="cv-skill-suggest-chip" onclick="addSkillChip('Figma')">+ Figma</span>
+                                <span class="cv-skill-suggest-chip" onclick="addSkillChip('Node.js')">+ Node.js</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Live A4 Preview -->
+                <div class="cv-preview-container">
+                    <div class="cv-preview-toolbar">
+                        <span style="color:#fff; font-size:0.85rem; font-weight:600;"><i class="fa-regular fa-eye"></i> Xem trước trang A4 (Live Preview)</span>
+                        <div style="display:flex; gap:8px;">
+                            <button class="btn btn-sm btn-outline" style="background:rgba(255,255,255,0.15); color:#fff; border-color:rgba(255,255,255,0.3);" onclick="saveCvForApplication()">
+                                <i class="fa-solid fa-cloud-arrow-up"></i> Lưu để ứng tuyển
+                            </button>
+                            <button class="btn btn-sm btn-primary" onclick="printCV()">
+                                <i class="fa-solid fa-download"></i> Tải PDF / In
+                            </button>
+                        </div>
+                    </div>
+                    <div id="cvA4Paper" class="cv-a4-paper">
+                        <!-- Dynamic CV Preview -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==========================================================================
+         MODALS
+         ========================================================================== -->
+
+    <!-- 1. Job Detail Modal -->
+    <div id="jobDetailModal" class="modal-overlay">
+        <div class="modal-card" style="max-width: 720px;">
+            <div class="modal-header">
+                <div style="display:flex; align-items:center; gap:14px;">
+                    <div id="detailCompanyLogoWrap" class="company-logo" style="width:48px; height:48px; min-width:48px;">
+                        <i class="fa-solid fa-building"></i>
+                    </div>
+                    <div>
+                        <h3 id="detailTitle" class="modal-title">Chi tiết công việc</h3>
+                        <div id="detailCompany" style="color:var(--primary); font-weight:600; font-size:0.95rem; margin-top:2px;">Công ty</div>
+                    </div>
+                </div>
+                <button class="modal-close-btn" onclick="closeModal('jobDetailModal')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; padding: 14px; background: var(--bg-surface-alt); border-radius: var(--radius-md);">
+                    <div><strong>Mức lương:</strong> <span id="detailSalary" style="color:var(--accent-emerald); font-weight:700;">Thỏa thuận</span></div>
+                    <div>|</div>
+                    <div><strong>Địa điểm:</strong> <span id="detailLocation">Hà Nội</span></div>
+                    <div>|</div>
+                    <div><strong>Hình thức:</strong> <span id="detailJobType">Full-time</span></div>
+                    <div>|</div>
+                    <div><strong>Kinh nghiệm:</strong> <span id="detailExp">1-3 năm</span></div>
+                    <div>|</div>
+                    <div><strong>Hạn nộp:</strong> <span id="detailDeadline">Còn nhận</span></div>
+                </div>
+
+                <div style="margin-bottom: 18px;">
+                    <h4 style="font-size:1rem; font-weight:700; color:var(--text-primary); margin-bottom:6px;"><i class="fa-solid fa-file-lines" style="color:var(--primary);"></i> Mô tả công việc</h4>
+                    <div id="detailDescription" style="font-size:0.9rem; color:var(--text-secondary); line-height:1.6;"></div>
+                </div>
+
+                <div style="margin-bottom: 18px;">
+                    <h4 style="font-size:1rem; font-weight:700; color:var(--text-primary); margin-bottom:6px;"><i class="fa-solid fa-clipboard-check" style="color:var(--secondary);"></i> Yêu cầu ứng viên</h4>
+                    <div id="detailRequirements" style="font-size:0.9rem; color:var(--text-secondary); line-height:1.6;"></div>
+                </div>
+
+                <div style="margin-bottom: 18px;">
+                    <h4 style="font-size:1rem; font-weight:700; color:var(--text-primary); margin-bottom:6px;"><i class="fa-solid fa-gift" style="color:var(--accent-coral);"></i> Quyền lợi được hưởng</h4>
+                    <div id="detailBenefits" style="font-size:0.9rem; color:var(--text-secondary); line-height:1.6;"></div>
+                </div>
+
+                <div>
+                    <h4 style="font-size:0.95rem; font-weight:700; color:var(--text-primary); margin-bottom:6px;">Kỹ năng liên quan:</h4>
+                    <div id="detailSkills" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+                </div>
+            </div>
+            <div class="modal-footer" style="display:flex; justify-content:space-between; align-items:center;">
+                <button id="detailFavBtn" type="button" class="btn btn-outline" style="border-color:#f43f5e; color:#e11d48;" onclick="toggleFavoriteJob(state.currentJobDetail?.id, event)">
+                    <i class="fa-regular fa-heart"></i> Lưu việc làm
+                </button>
+                <div style="display:flex; gap:10px;">
+                    <button class="btn btn-secondary" onclick="closeModal('jobDetailModal')">Đóng</button>
+                    <button id="detailApplyBtn" class="btn btn-primary"><i class="fa-solid fa-paper-plane"></i> Ứng tuyển ngay</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Quick Apply Modal -->
+    <div id="applyModal" class="modal-overlay">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div>
+                    <h3 class="modal-title">Nộp hồ sơ ứng tuyển</h3>
+                    <div id="applyJobTitleText" style="color:var(--primary); font-size:0.88rem; font-weight:600; margin-top:2px;">Tên công việc</div>
+                </div>
+                <button class="modal-close-btn" onclick="closeModal('applyModal')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form onsubmit="handleApplySubmit(event)">
+                <input type="hidden" id="applyJobId">
+                <div class="modal-body">
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+                        <div class="form-group">
+                            <label class="form-label">Họ và tên của bạn</label>
+                            <input type="text" id="applyFullName" class="form-control" required placeholder="Nguyễn Văn A">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Số điện thoại</label>
+                            <input type="tel" id="applyPhone" class="form-control" placeholder="09xxxxxxxx">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Email liên hệ</label>
+                        <input type="email" id="applyEmail" class="form-control" required placeholder="email@example.com">
+                    </div>
+
+                    <!-- Banner CV đã lưu để nộp 1 CV cho nhiều việc nhiều lần -->
+                    <div id="applyExistingCvBox" style="display:none; background:#f0fdf4; border:1px solid #86efac; border-radius:8px; padding:12px; margin-bottom:14px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <div style="display:flex; align-items:center; gap:8px;">
+                                <i class="fa-solid fa-file-circle-check" style="color:#16a34a; font-size:1.2rem;"></i>
+                                <div>
+                                    <div style="font-weight:700; color:#15803d; font-size:0.88rem;">Sử dụng CV sẵn có trên hệ thống</div>
+                                    <div id="applySavedCvNameText" style="font-size:0.78rem; color:#166534; font-weight:600;">CV_Cua_Ban.pdf</div>
+                                </div>
+                            </div>
+                            <button type="button" class="btn btn-sm" onclick="toggleApplyUploadBox()" style="background:#fff; border:1px solid #86efac; color:#15803d; font-size:0.75rem; font-weight:600; padding:4px 8px;">
+                                <i class="fa-solid fa-cloud-arrow-up"></i> Đổi CV khác
+                            </button>
+                        </div>
+                        <div style="font-size:0.75rem; color:#166534; margin-top:6px;">
+                            ⚡ <strong>Tiện ích ứng tuyển nhanh:</strong> Bạn có thể dùng CV này nộp cho <em>nhiều công việc khác nhau</em> và <em>nhiều lần</em> mà không cần tải lại file!
+                        </div>
+                    </div>
+
+                    <div id="applyUploadContainer" class="form-group">
+                        <label class="form-label">Tải lên tập tin CV (PDF, DOCX, Ảnh...)</label>
+                        <input type="file" id="applyResumeFile" class="form-control" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg">
+                        <small style="color:var(--text-muted); font-size:0.75rem; margin-top:4px; display:block;">* File CV sẽ được lưu vào hệ thống để bạn nộp ngay cho các công việc tiếp theo.</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Thư giới thiệu (Cover Letter)</label>
+                        <textarea id="applyCoverLetter" class="form-control" placeholder="Viết đôi dòng giới thiệu bản thân và lý do bạn muốn ứng tuyển vị trí này..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('applyModal')">Hủy</button>
+                    <button type="submit" class="btn btn-primary" id="applySubmitBtn"><i class="fa-solid fa-paper-plane"></i> Nộp hồ sơ ngay</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 3. Auth Modal (Login / Register) -->
+    <div id="authModal" class="modal-overlay">
+        <div class="modal-card" style="max-width: 440px;">
+            <div class="modal-header">
+                <h3 class="modal-title">Tài khoản CareerVibe</h3>
+                <button class="modal-close-btn" onclick="closeModal('authModal')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="auth-tabs">
+                    <button id="authLoginTabBtn" class="auth-tab-btn active" onclick="switchAuthTab('login')">Đăng nhập</button>
+                    <button id="authRegisterTabBtn" class="auth-tab-btn" onclick="switchAuthTab('register')">Đăng ký mới</button>
+                </div>
+
+                <!-- Login Form -->
+                <form id="loginForm" onsubmit="handleLoginSubmit(event)">
+                    <div class="form-group">
+                        <label class="form-label">Tên đăng nhập hoặc Email</label>
+                        <input type="text" id="loginUsername" class="form-control" required placeholder="Nhập username hoặc email">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Mật khẩu</label>
+                        <input type="password" id="loginPassword" class="form-control" required placeholder="Nhập mật khẩu">
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px;">
+                        Đăng nhập ngay
+                    </button>
+                </form>
+
+                <!-- Register Form -->
+                <form id="registerForm" onsubmit="handleRegisterSubmit(event)" style="display: none;">
+                    <div class="form-group">
+                        <label class="form-label">Tên người dùng (Username)</label>
+                        <input type="text" id="regUsername" class="form-control" required placeholder="Ví dụ: nguyenvana">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Địa chỉ Email</label>
+                        <input type="email" id="regEmail" class="form-control" required placeholder="email@gmail.com">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Mật khẩu</label>
+                        <input type="password" id="regPassword" class="form-control" required placeholder="Mật khẩu tối thiểu 6 ký tự">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Loại tài khoản</label>
+                        <select id="regRole" class="form-control">
+                            <option value="Candidate">Ứng viên tìm việc</option>
+                            <option value="Recruiter">Nhà tuyển dụng (HR/Doanh nghiệp)</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px;">
+                        Tạo tài khoản
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Candidate My Applications Modal -->
+    <div id="myApplicationsModal" class="modal-overlay">
+        <div class="modal-card" style="max-width: 680px;">
+            <div class="modal-header">
+                <h3 class="modal-title"><i class="fa-solid fa-paper-plane" style="color:var(--primary);"></i> Lịch sử ứng tuyển của tôi</h3>
+                <button class="modal-close-btn" onclick="closeModal('myApplicationsModal')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <div id="myApplicationsList">
+                    <!-- Dynamic applications -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('myApplicationsModal')">Đóng</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. Modal: Saved Favorite Jobs (Việc làm đã lưu) -->
+    <div id="favoritesModal" class="modal-overlay">
+        <div class="modal-card" style="max-width: 800px; width:95%;">
+            <div class="modal-header">
+                <div style="display:flex; align-items:center; gap:12px;">
+                    <div style="width:40px; height:40px; border-radius:10px; background:#ffe4e6; color:#e11d48; display:flex; align-items:center; justify-content:center; font-size:1.2rem;">
+                        <i class="fa-solid fa-heart"></i>
+                    </div>
+                    <div>
+                        <h3 class="modal-title">Việc Làm Đã Lưu (Yêu thích)</h3>
+                        <p style="font-size:0.83rem; color:var(--text-muted); margin:0;">Xem lại các công việc bạn quan tâm và ứng tuyển nhanh</p>
+                    </div>
+                </div>
+                <button class="modal-close-btn" onclick="closeModal('favoritesModal')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body" style="padding: 20px; max-height:65vh; overflow-y:auto;">
+                <div id="favoritesListContainer">
+                    <!-- Dynamic saved jobs will render here -->
+                </div>
+            </div>
+            <div class="modal-footer" style="display:flex; justify-content:space-between; align-items:center;">
+                <span id="favoritesFooterCount" style="font-size:0.85rem; color:var(--text-muted); font-weight:600;">0 việc làm đã lưu</span>
+                <div style="display:flex; gap:10px;">
+                    <button type="button" class="btn btn-outline btn-sm" onclick="clearAllFavorites()" style="color:#e11d48; border-color:#fecdd3;">
+                        <i class="fa-solid fa-trash-can"></i> Xóa tất cả
+                    </button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="closeModal('favoritesModal')">Đóng</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. Recruiter Post Job Modal -->
+    <div id="postJobModal" class="modal-overlay">
+        <div class="modal-card" style="max-width: 640px;">
+            <div class="modal-header">
+                <h3 class="modal-title"><i class="fa-solid fa-bullhorn" style="color:var(--primary);"></i> Đăng tin tuyển dụng mới</h3>
+                <button class="modal-close-btn" onclick="closeModal('postJobModal')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form onsubmit="handlePostJobSubmit(event)">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label class="form-label">Tiêu đề công việc</label>
+                        <input type="text" id="postJobTitle" class="form-control" required placeholder="Ví dụ: Senior Backend .NET Developer">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Tên công ty tuyển dụng</label>
+                            <input type="text" id="postCompanyName" class="form-control" required placeholder="Ví dụ: Công ty TNHH Phần mềm XYZ">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Địa điểm làm việc</label>
+                            <input type="text" id="postJobLocation" class="form-control" required placeholder="Hà Nội / TP.HCM / Đà Nẵng">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Lương tối thiểu (VNĐ)</label>
+                            <input type="number" id="postSalaryMin" class="form-control" placeholder="15000000">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Lương tối đa (VNĐ)</label>
+                            <input type="number" id="postSalaryMax" class="form-control" placeholder="30000000">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Hình thức làm việc</label>
+                            <select id="postJobType" class="form-control">
+                                <option value="Full-time">Toàn thời gian (Full-time)</option>
+                                <option value="Part-time">Bán thời gian (Part-time)</option>
+                                <option value="Remote">Từ xa (Remote)</option>
+                                <option value="Hybrid">Linh hoạt (Hybrid)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Cấp bậc / Kinh nghiệm</label>
+                            <input type="text" id="postExpLevel" class="form-control" placeholder="1 - 3 năm kinh nghiệm">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Mô tả công việc</label>
+                        <textarea id="postJobDesc" class="form-control" required placeholder="Chi tiết trách nhiệm công việc..."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Yêu cầu ứng viên</label>
+                        <textarea id="postJobReq" class="form-control" required placeholder="Kỹ năng chuyên môn, bằng cấp..."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Quyền lợi & đãi ngộ</label>
+                        <textarea id="postJobBenefits" class="form-control" placeholder="Lương thưởng tháng 13, bảo hiểm, du lịch..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('postJobModal')">Hủy</button>
+                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-paper-plane"></i> Đăng tuyển ngay</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+        <div class="container">
+            <div class="footer-grid">
+                <div class="footer-brand">
+                    <h3>CareerVibe</h3>
+                    <p>Nền tảng tuyển dụng thông minh và kiến tạo sự nghiệp tương lai hàng đầu. Giúp ứng viên tỏa sáng và đồng hành cùng sự phát triển của doanh nghiệp.</p>
+                </div>
+                <div class="footer-links">
+                    <h4>Dành cho ứng viên</h4>
+                    <ul>
+                        <li><a onclick="scrollToSection('jobsSection')">Tìm kiếm việc làm</a></li>
+                        <li><a onclick="scrollToSection('cvBuilderSection')">Tạo CV online</a></li>
+                        <li><a onclick="openAuthModal('register')">Đăng ký tài khoản</a></li>
+                    </ul>
+                </div>
+                <div class="footer-links">
+                    <h4>Dành cho nhà tuyển dụng</h4>
+                    <ul>
+                        <li><a onclick="openPostJobModal()">Đăng tin tuyển dụng</a></li>
+                        <li><a onclick="scrollToSection('companiesSection')">Danh sách công ty</a></li>
+                    </ul>
+                </div>
+                <div class="footer-links">
+                    <h4>Về CareerVibe</h4>
+                    <ul>
+                        <li><a href="#">Giới thiệu nền tảng</a></li>
+                        <li><a href="#">Chính sách bảo mật</a></li>
+                        <li><a href="#">Điều khoản sử dụng</a></li>
+                        <li><a href="#">Liên hệ hỗ trợ</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                &copy; 2026 CareerVibe Platform. Dự án thực hành Lập Trình Web 2 - ASP.NET Core Web API.
+            </div>
+        </div>
+    </footer>
+
+    <!-- App JavaScript -->
+    <script src="js/app.js?v=3.2"></script>
+</body>
+</html>
