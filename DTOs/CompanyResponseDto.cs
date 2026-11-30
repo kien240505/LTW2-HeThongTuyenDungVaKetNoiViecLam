@@ -20,5 +20,9 @@ public class CompanyResponseDto
 
     public string? LogoUrl { get; set; } = string.Empty;
 
+    public bool IsVerified { get; set; } = true;
+
+    public string? BusinessLicenseUrl { get; set; }
+
     public List<JobResponseDto> Jobs { get; set; } = new();
 }

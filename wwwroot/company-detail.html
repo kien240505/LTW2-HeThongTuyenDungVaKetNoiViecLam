@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title id="pageTitle">Thông Tin Doanh Nghiệp - CareerVibe</title>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="css/style.css?v=3.2">
+    <style>
+        .company-hero {
+            background: linear-gradient(135deg, #1e1b4b 0%, #312e81 60%, #4338ca 100%);
+            color: #fff;
+            padding: 40px 0 50px 0;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 30px;
+        }
+
+        .company-hero::before {
+            content: '';
+            position: absolute;
+            top: -40%;
+            right: -10%;
+            width: 450px;
+            height: 450px;
+            background: radial-gradient(circle, rgba(124, 58, 237, 0.4) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .company-hero-card {
+            display: flex;
+            align-items: center;
+            gap: 28px;
+            flex-wrap: wrap;
+        }
+
+        .company-hero-logo {
+            width: 100px;
+            height: 100px;
+            border-radius: var(--radius-lg);
+            background: #ffffff;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: var(--primary);
+            overflow: hidden;
+            flex-shrink: 0;
+            padding: 6px;
+        }
+
+        .company-hero-logo img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            border-radius: 8px;
+        }
+
+        .company-hero-info {
+            flex: 1;
+            min-width: 280px;
+        }
+
+        .company-name-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 8px;
+        }
+
+        .company-name-title {
+            font-size: 1.9rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            color: #ffffff;
+        }
+
+        .verified-badge {
+            background: rgba(14, 165, 233, 0.2);
+            color: #38bdf8;
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            font-size: 0.78rem;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .company-meta-pills {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+            font-size: 0.88rem;
+            color: #cbd5e1;
+        }
+
+        .company-meta-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .company-meta-item a {
+            color: #38bdf8;
+            text-decoration: underline;
+        }
+
+        .company-meta-item a:hover {
+            color: #7dd3fc;
+        }
+
+        /* 2-column layout */
+        .company-layout-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+            gap: 24px;
+            margin-bottom: 60px;
+        }
+
+        .content-card {
+            background: #ffffff;
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .content-card-title {
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .company-desc-text {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            line-height: 1.7;
+            white-space: pre-line;
+        }
+
+        /* Highlight chips */
+        .perks-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .perk-item {
+            background: #f8fafc;
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-md);
+            padding: 12px;
+            text-align: center;
+        }
+
+        .perk-item i {
+            font-size: 1.4rem;
+            color: var(--primary);
+            margin-bottom: 6px;
+            display: block;
+        }
+
+        .perk-item span {
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        /* Filter header for company jobs */
+        .jobs-filter-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
+            background: #f8fafc;
+            padding: 10px 14px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-light);
+        }
+
+        .job-type-filter-btn {
+            background: transparent;
+            border: none;
+            padding: 5px 12px;
+            border-radius: var(--radius-sm);
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .job-type-filter-btn.active {
+            background: #fff;
+            color: var(--primary);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+
+        /* Info list on right */
+        .info-list-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 14px;
+            font-size: 0.88rem;
+        }
+
+        .info-list-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            background: var(--primary-light);
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: 0.95rem;
+        }
+
+        .info-list-text label {
+            display: block;
+            font-size: 0.76rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .info-list-text p, .info-list-text a {
+            color: var(--text-primary);
+            font-weight: 600;
+            margin-top: 1px;
+        }
+
+        /* Other companies card */
+        .other-company-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border-subtle);
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+
+        .other-company-item:last-child {
+            border-bottom: none;
+        }
+
+        .other-company-item:hover {
+            transform: translateX(4px);
+        }
+
+        .other-company-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            background: #fff;
+            border: 1px solid var(--border-light);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            color: var(--secondary);
+            overflow: hidden;
+            flex-shrink: 0;
+            padding: 2px;
+        }
+
+        .other-company-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        @media (max-width: 900px) {
+            .company-layout-grid {
+                grid-template-columns: 1fr;
+            }
+            .perks-grid {
+                grid-template-columns: 1fr;
+            }
+            .company-name-title {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header Navigation -->
+    <header class="site-header">
+        <div class="container nav-wrapper">
+            <!-- Brand Logo -->
+            <a href="index.html" class="brand-logo">
+                <div class="brand-icon">
+                    <i class="fa-solid fa-bolt-lightning"></i>
+                </div>
+                <span class="brand-name">CareerVibe</span>
+                <span class="brand-badge">PRO</span>
+            </a>
+
+            <!-- Nav Links -->
+            <ul class="nav-menu">
+                <li><a href="index.html" class="nav-link"><i class="fa-solid fa-briefcase"></i> Việc làm</a></li>
+                <li><a href="index.html#cvBuilderSection" class="nav-link"><i class="fa-solid fa-file-lines"></i> Tạo CV Online</a></li>
+                <li><a href="index.html#companiesSection" class="nav-link active"><i class="fa-solid fa-building"></i> Top Công ty</a></li>
+            </ul>
+
+            <!-- Auth & Actions -->
+            <div class="nav-actions">
+                <div id="navAuthActions" style="display: flex; gap: 10px; align-items:center;">
+                    <a href="recruiter.html" class="btn btn-outline btn-sm" style="border-color:#0891b2; color:#0891b2; text-decoration:none;">
+                        <i class="fa-solid fa-building"></i> Tuyển dụng
+                    </a>
+                    <a href="login.html" class="btn btn-outline btn-sm" style="text-decoration:none;">Đăng nhập</a>
+                    <a href="login.html?tab=register" class="btn btn-primary btn-sm" style="text-decoration:none;">Đăng ký</a>
+                </div>
+
+                <div id="navUserMenu" class="user-profile-menu" style="display: none;">
+                    <div id="userBtn" class="user-btn">
+                        <div id="userAvatarText" class="user-avatar-sm">U</div>
+                        <span id="userNameText" class="user-name-text">Ứng viên</span>
+                        <i class="fa-solid fa-angle-down" style="font-size: 0.75rem; color: var(--text-muted);"></i>
+                    </div>
+
+                    <div id="userDropdown" class="user-dropdown">
+                        <div class="dropdown-header">
+                            <div style="font-size: 0.82rem; color: var(--text-muted);">Tài khoản đăng nhập</div>
+                            <div id="userRoleText" class="dropdown-role">Ứng viên</div>
+                        </div>
+                        <a href="profile.html" class="dropdown-item" style="text-decoration:none;">
+                            <i class="fa-solid fa-id-card" style="color: var(--primary);"></i> Hồ sơ của tôi
+                        </a>
+                        <div class="dropdown-item" onclick="openMyApplicationsModal()">
+                            <i class="fa-solid fa-paper-plane" style="color: #0ea5e9;"></i> Việc làm đã nộp
+                        </div>
+                        <a href="recruiter.html" id="dropdownRecruiterLink" class="dropdown-item recruiter-only" style="color:#0891b2; font-weight:700; text-decoration:none; display:none;">
+                            <i class="fa-solid fa-briefcase"></i> Kênh Nhà Tuyển Dụng
+                        </a>
+                        <a href="admin.html" id="dropdownAdminLink" class="dropdown-item admin-only" style="color:var(--secondary); font-weight:700; text-decoration:none; display:none;">
+                            <i class="fa-solid fa-shield-halved"></i> Trang Quản Trị Hệ Thống
+                        </a>
+                        <div class="dropdown-divider"></div>
+                        <div class="dropdown-item" onclick="logout()" style="color: var(--accent-coral);">
+                            <i class="fa-solid fa-right-from-bracket"></i> Đăng xuất
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Company Hero Banner -->
+    <section class="company-hero">
+        <div class="container">
+            <!-- Breadcrumbs -->
+            <div style="margin-bottom: 20px; font-size: 0.85rem; color: #cbd5e1; display:flex; align-items:center; gap:8px;">
+                <a href="index.html" style="color:#93c5fd; text-decoration:none;">Trang chủ</a>
+                <i class="fa-solid fa-angle-right" style="font-size:0.75rem;"></i>
+                <a href="index.html#companiesSection" style="color:#93c5fd; text-decoration:none;">Doanh nghiệp</a>
+                <i class="fa-solid fa-angle-right" style="font-size:0.75rem;"></i>
+                <span id="breadcrumbCompanyName" style="color:#fff; font-weight:600;">Đang tải...</span>
+            </div>
+
+            <div class="company-hero-card">
+                <div id="companyLogoWrap" class="company-hero-logo">
+                    <i class="fa-solid fa-building"></i>
+                </div>
+                <div class="company-hero-info">
+                    <div class="company-name-row">
+                        <h1 id="companyNameText" class="company-name-title">Đang tải doanh nghiệp...</h1>
+                        <span class="verified-badge"><i class="fa-solid fa-circle-check"></i> Doanh nghiệp đối tác uy tín</span>
+                    </div>
+                    <div class="company-meta-pills">
+                        <span class="company-meta-item">
+                            <i class="fa-solid fa-location-dot" style="color:#38bdf8;"></i>
+                            <span id="companyLocationText">Việt Nam</span>
+                        </span>
+                        <span class="company-meta-item">
+                            <i class="fa-solid fa-globe" style="color:#38bdf8;"></i>
+                            <a id="companyWebsiteLink" href="#" target="_blank">Chưa có website</a>
+                        </span>
+                        <span class="company-meta-item">
+                            <i class="fa-solid fa-briefcase" style="color:#4ade80;"></i>
+                            <strong id="companyJobsCountBadge" style="color:#4ade80;">0 việc làm</strong> đang mở
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Container Layout -->
+    <main class="container">
+        <div class="company-layout-grid">
+            
+            <!-- Left Main Column -->
+            <div>
+                <!-- Card 1: Giới thiệu công ty -->
+                <div class="content-card">
+                    <h2 class="content-card-title">
+                        <i class="fa-solid fa-circle-info" style="color:var(--primary);"></i>
+                        Giới thiệu về doanh nghiệp
+                    </h2>
+                    <p id="companyDescriptionText" class="company-desc-text">
+                        Đang tải thông tin giới thiệu công ty...
+                    </p>
+
+                    <div class="perks-grid">
+                        <div class="perk-item">
+                            <i class="fa-solid fa-award"></i>
+                            <span>Công nghệ tiên tiến</span>
+                        </div>
+                        <div class="perk-item">
+                            <i class="fa-solid fa-users"></i>
+                            <span>Môi trường trẻ trung</span>
+                        </div>
+                        <div class="perk-item">
+                            <i class="fa-solid fa-chart-line"></i>
+                            <span>Lộ trình thăng tiến</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 2: Danh sách việc làm công ty đã đăng -->
+                <div class="content-card" id="jobsSection">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px; padding-bottom:12px; border-bottom:1px solid var(--border-subtle);">
+                        <h2 style="font-size:1.25rem; font-weight:800; color:var(--text-primary); margin:0;">
+                            <i class="fa-solid fa-briefcase" style="color:var(--primary); margin-right:8px;"></i>
+                            Vị trí tuyển dụng đang mở (<span id="companyOpenJobsCount">0</span>)
+                        </h2>
+                    </div>
+
+                    <!-- Job filters -->
+                    <div class="jobs-filter-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
+                        <div class="section-tabs" style="margin:0;">
+                            <button type="button" class="tab-btn active" onclick="filterJobsByType(this, 'all')">Tất cả</button>
+                            <button type="button" class="tab-btn" onclick="filterJobsByType(this, 'Full-time')">Toàn thời gian</button>
+                            <button type="button" class="tab-btn" onclick="filterJobsByType(this, 'Part-time')">Bán thời gian</button>
+                            <button type="button" class="tab-btn" onclick="filterJobsByType(this, 'Remote')">Remote</button>
+                            <button type="button" class="tab-btn" onclick="filterJobsByType(this, 'Hybrid')">Hybrid</button>
+                            <button type="button" class="tab-btn" onclick="filterJobsByType(this, 'Internship')">Thực tập sinh</button>
+                        </div>
+                        <div style="position:relative; min-width:200px; flex:1; max-width:280px;">
+                            <i class="fa-solid fa-magnifying-glass" style="position:absolute; left:12px; top:50%; transform:translateY(-50%); font-size:0.8rem; color:var(--text-muted);"></i>
+                            <input type="text" id="jobSearchInput" placeholder="Tìm theo tên vị trí..." oninput="handleJobSearch()" style="width:100%; padding:7px 12px 7px 32px; font-size:0.82rem; border:1px solid var(--border-light); border-radius:var(--radius-sm); background:#fff;">
+                        </div>
+                    </div>
+
+                    <!-- Jobs container -->
+                    <div id="companyJobsList" style="display:flex; flex-direction:column; gap:16px;">
+                        <div style="text-align:center; padding:40px; color:var(--text-muted);">
+                            <i class="fa-solid fa-spinner fa-spin fa-2x"></i>
+                            <p style="margin-top:10px;">Đang tải danh sách việc làm của công ty...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Sidebar Column -->
+            <div>
+                <!-- Contact info card -->
+                <div class="content-card">
+                    <h3 class="content-card-title" style="font-size:1.1rem;">
+                        <i class="fa-solid fa-address-book" style="color:var(--secondary);"></i>
+                        Thông tin liên hệ
+                    </h3>
+                    
+                    <div class="info-list-item">
+                        <div class="info-list-icon"><i class="fa-solid fa-map-location-dot"></i></div>
+                        <div class="info-list-text">
+                            <label>Địa chỉ trụ sở</label>
+                            <p id="sidebarAddress">Đang cập nhật</p>
+                        </div>
+                    </div>
+
+                    <div class="info-list-item">
+                        <div class="info-list-icon"><i class="fa-solid fa-envelope"></i></div>
+                        <div class="info-list-text">
+                            <label>Email tuyển dụng</label>
+                            <p id="sidebarEmail">Đang cập nhật</p>
+                        </div>
+                    </div>
+
+                    <div class="info-list-item">
+                        <div class="info-list-icon"><i class="fa-solid fa-phone"></i></div>
+                        <div class="info-list-text">
+                            <label>Số điện thoại</label>
+                            <p id="sidebarPhone">Đang cập nhật</p>
+                        </div>
+                    </div>
+
+                    <div class="info-list-item">
+                        <div class="info-list-icon"><i class="fa-solid fa-globe"></i></div>
+                        <div class="info-list-text">
+                            <label>Trang web chính thức</label>
+                            <p><a id="sidebarWebsite" href="#" target="_blank">Truy cập website &rarr;</a></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Why work here card -->
+                <div class="content-card" style="background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);">
+                    <h3 class="content-card-title" style="font-size:1.1rem;">
+                        <i class="fa-solid fa-shield-heart" style="color:#f43f5e;"></i>
+                        Chế độ đãi ngộ nổi bật
+                    </h3>
+                    <ul style="list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:10px; font-size:0.88rem; color:var(--text-secondary);">
+                        <li style="display:flex; align-items:center; gap:8px;">
+                            <i class="fa-solid fa-circle-check" style="color:#10b981;"></i>
+                            <span>Lương thưởng cạnh tranh & tháng 13</span>
+                        </li>
+                        <li style="display:flex; align-items:center; gap:8px;">
+                            <i class="fa-solid fa-circle-check" style="color:#10b981;"></i>
+                            <span>Bảo hiểm sức khỏe cao cấp toàn diện</span>
+                        </li>
+                        <li style="display:flex; align-items:center; gap:8px;">
+                            <i class="fa-solid fa-circle-check" style="color:#10b981;"></i>
+                            <span>Trang thiết bị làm việc hiện đại bậc nhất</span>
+                        </li>
+                        <li style="display:flex; align-items:center; gap:8px;">
+                            <i class="fa-solid fa-circle-check" style="color:#10b981;"></i>
+                            <span>Chương trình đào tạo chứng chỉ quốc tế</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Other Top Companies -->
+                <div class="content-card">
+                    <h3 class="content-card-title" style="font-size:1.1rem;">
+                        <i class="fa-solid fa-building-user" style="color:#0891b2;"></i>
+                        Doanh nghiệp hàng đầu khác
+                    </h3>
+                    <div id="otherCompaniesList">
+                        <!-- Loaded dynamically -->
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Job Detail Modal -->
+    <div id="jobDetailModal" class="modal-overlay">
+        <div class="modal-card" style="max-width: 720px;">
+            <div class="modal-header">
+                <div style="display:flex; align-items:center; gap:14px;">
+                    <div id="detailCompanyLogoWrap" class="company-logo" style="width:48px; height:48px;"></div>
+                    <div>
+                        <h3 id="detailTitle" class="modal-title" style="font-size:1.25rem;">Chi tiết công việc</h3>
+                        <p id="detailCompany" style="font-size:0.88rem; color:var(--text-muted);"></p>
+                    </div>
+                </div>
+                <button class="modal-close-btn" onclick="closeModal('jobDetailModal')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <!-- Badges -->
+                <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px;">
+                    <span class="badge-salary" style="font-size:0.85rem;"><i class="fa-solid fa-coins"></i> <span id="detailSalary">Thỏa thuận</span></span>
+                    <span class="badge-location" style="font-size:0.85rem;"><i class="fa-solid fa-location-dot"></i> <span id="detailLocation">Địa điểm</span></span>
+                    <span class="badge-type" style="font-size:0.85rem;"><i class="fa-solid fa-briefcase"></i> <span id="detailJobType">Full-time</span></span>
+                    <span class="badge-exp" style="font-size:0.85rem;"><i class="fa-solid fa-user-graduate"></i> <span id="detailExp">Kinh nghiệm</span></span>
+                </div>
+
+                <div style="margin-bottom:18px;">
+                    <h4 style="font-size:1rem; font-weight:700; margin-bottom:8px; color:var(--text-primary);"><i class="fa-solid fa-file-lines" style="color:var(--primary);"></i> Mô tả công việc</h4>
+                    <p id="detailDescription" style="color:var(--text-secondary); line-height:1.6; white-space:pre-line;"></p>
+                </div>
+
+                <div style="margin-bottom:18px;">
+                    <h4 style="font-size:1rem; font-weight:700; margin-bottom:8px; color:var(--text-primary);"><i class="fa-solid fa-clipboard-check" style="color:#10b981;"></i> Yêu cầu ứng viên</h4>
+                    <p id="detailRequirements" style="color:var(--text-secondary); line-height:1.6; white-space:pre-line;"></p>
+                </div>
+
+                <div style="margin-bottom:18px;">
+                    <h4 style="font-size:1rem; font-weight:700; margin-bottom:8px; color:var(--text-primary);"><i class="fa-solid fa-gift" style="color:#f43f5e;"></i> Quyền lợi & Đãi ngộ</h4>
+                    <p id="detailBenefits" style="color:var(--text-secondary); line-height:1.6; white-space:pre-line;"></p>
+                </div>
+
+                <div style="margin-top:24px; padding-top:16px; border-top:1px solid var(--border-light); display:flex; justify-content:flex-end; gap:10px;">
+                    <button class="btn btn-outline" onclick="closeModal('jobDetailModal')">Đóng</button>
+                    <button id="detailApplyBtn" class="btn btn-primary"><i class="fa-solid fa-paper-plane"></i> Ứng tuyển vị trí này</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Apply Job Modal -->
+    <div id="applyModal" class="modal-overlay">
+        <div class="modal-card" style="max-width: 640px;">
+            <div class="modal-header">
+                <div>
+                    <h3 class="modal-title">Nộp hồ sơ ứng tuyển</h3>
+                    <p id="applyJobTitleText" style="font-size:0.88rem; color:var(--primary); font-weight:600;"></p>
+                </div>
+                <button class="modal-close-btn" onclick="closeModal('applyModal')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <form id="applyForm" onsubmit="handleApplySubmit(event)">
+                    <input type="hidden" id="applyJobId">
+                    <input type="hidden" id="applyResumeUrl">
+
+                    <div class="form-group">
+                        <label class="form-label">Họ và tên ứng viên *</label>
+                        <input type="text" id="applyFullName" class="form-control" required placeholder="Nguyễn Văn A">
+                    </div>
+
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+                        <div class="form-group">
+                            <label class="form-label">Email liên hệ *</label>
+                            <input type="email" id="applyEmail" class="form-control" required placeholder="email@example.com">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Số điện thoại *</label>
+                            <input type="tel" id="applyPhone" class="form-control" required placeholder="0901234567">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Tập tin CV ứng tuyển (PDF / DOCX)</label>
+                        <div style="border: 2px dashed var(--border-light); border-radius: var(--radius-md); padding: 18px; text-align: center; background: #f8fafc; cursor: pointer;" onclick="document.getElementById('applyFileInput').click()">
+                            <i class="fa-solid fa-cloud-arrow-up fa-2x" style="color:var(--primary); margin-bottom:8px;"></i>
+                            <p style="font-size:0.85rem; color:var(--text-secondary); margin:0;" id="applyUploadFileName">Nhấp vào đây để chọn tệp CV hoặc kéo thả file</p>
+                            <input type="file" id="applyFileInput" accept=".pdf,.doc,.docx" style="display:none;" onchange="handleCvFileSelect(event)">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Thư giới thiệu (Cover Letter)</label>
+                        <textarea id="applyCoverLetter" class="form-control" rows="3" placeholder="Giới thiệu tóm tắt kinh nghiệm, năng lực nổi bật và lý do bạn phù hợp với vị trí này..."></textarea>
+                    </div>
+
+                    <button type="submit" id="applySubmitBtn" class="btn btn-primary btn-lg" style="width: 100%; margin-top: 10px;">
+                        <i class="fa-solid fa-paper-plane"></i> Gửi hồ sơ ứng tuyển
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications Container -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script>
+        const state = {
+            companyId: null,
+            company: null,
+            jobs: [],
+            filteredJobs: [],
+            currentFilter: 'all',
+            searchKeyword: '',
+            token: localStorage.getItem('careervibe_token') || '',
+            currentUser: null
+        };
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            loadSavedAuth();
+            initCompanyPage();
+        });
+
+        function loadSavedAuth() {
+            try {
+                const savedUser = localStorage.getItem('careervibe_user');
+                if (state.token && savedUser) {
+                    state.currentUser = JSON.parse(savedUser);
+                    updateNavAuthUI();
+                }
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function updateNavAuthUI() {
+            const authActions = document.getElementById('navAuthActions');
+            const userMenu = document.getElementById('navUserMenu');
+            const userNameText = document.getElementById('userNameText');
+            const userRoleText = document.getElementById('userRoleText');
+            const userAvatarText = document.getElementById('userAvatarText');
+
+            if (state.currentUser) {
+                if (authActions) authActions.style.display = 'none';
+                if (userMenu) userMenu.style.display = 'block';
+                if (userNameText) userNameText.textContent = state.currentUser.username || 'Ứng viên';
+                if (userRoleText) userRoleText.textContent = state.currentUser.role || 'Ứng viên';
+                if (userAvatarText) {
+                    userAvatarText.textContent = (state.currentUser.username || 'U')[0].toUpperCase();
+                }
+
+                const userBtn = document.getElementById('userBtn');
+                const userDropdown = document.getElementById('userDropdown');
+                if (userBtn && userDropdown) {
+                    userBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        userDropdown.classList.toggle('active');
+                    });
+                    document.addEventListener('click', () => userDropdown.classList.remove('active'));
+                }
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('careervibe_token');
+            localStorage.removeItem('careervibe_user');
+            window.location.reload();
+        }
+
+        async function initCompanyPage() {
+            const urlParams = new URLSearchParams(window.location.search);
+            state.companyId = urlParams.get('id') || 1;
+
+            try {
+                const res = await fetch(`/api/Companies/${state.companyId}`);
+                if (!res.ok) throw new Error('Không tìm thấy thông tin doanh nghiệp');
+                const company = await res.json();
+                state.company = company;
+                state.jobs = company.jobs || [];
+                state.filteredJobs = [...state.jobs];
+
+                renderCompanyHeader(company);
+                renderCompanyJobs(state.filteredJobs);
+                loadOtherCompanies();
+            } catch (err) {
+                document.getElementById('companyNameText').textContent = 'Doanh nghiệp không tồn tại';
+                document.getElementById('companyDescriptionText').textContent = err.message;
+            }
+        }
+
+        function renderCompanyHeader(c) {
+            document.title = `${c.name} - Thông Tin & Việc Làm Tuyển Dụng | CareerVibe`;
+            document.getElementById('breadcrumbCompanyName').textContent = c.name;
+            document.getElementById('companyNameText').textContent = c.name;
+            document.getElementById('companyLocationText').textContent = c.location || c.address || 'Việt Nam';
+            document.getElementById('companyDescriptionText').textContent = c.description || 'Chưa có thông tin mô tả chi tiết cho doanh nghiệp này.';
+            document.getElementById('companyJobsCountBadge').textContent = `${state.jobs.length} việc làm`;
+            document.getElementById('companyOpenJobsCount').textContent = state.jobs.length;
+
+            // Website link
+            const webLink = document.getElementById('companyWebsiteLink');
+            const sideWeb = document.getElementById('sidebarWebsite');
+            if (c.website) {
+                const url = c.website.startsWith('http') ? c.website : `https://${c.website}`;
+                if (webLink) {
+                    webLink.href = url;
+                    webLink.textContent = c.website.replace(/^https?:\/\//, '');
+                }
+                if (sideWeb) sideWeb.href = url;
+            } else {
+                if (webLink) webLink.textContent = 'Chưa có website';
+                if (sideWeb) sideWeb.parentElement.textContent = 'Đang cập nhật';
+            }
+
+            // Logo
+            const logoWrap = document.getElementById('companyLogoWrap');
+            if (logoWrap) {
+                if (c.logoUrl) {
+                    logoWrap.innerHTML = `<img src="${c.logoUrl}" alt="${escapeHtml(c.name)}" onerror="this.parentElement.innerHTML='${escapeHtml(c.name[0] || 'C')}'">`;
+                } else {
+                    logoWrap.textContent = c.name[0] || 'C';
+                }
+            }
+
+            // Sidebar details
+            document.getElementById('sidebarAddress').textContent = c.address || c.location || 'Hà Nội / TP.HCM';
+            document.getElementById('sidebarEmail').textContent = c.email || 'careers@' + (c.website ? c.website.replace(/^https?:\/\//, '').split('/')[0] : 'careervibe.vn');
+            document.getElementById('sidebarPhone').textContent = c.phone || '024 7300 8888';
+        }
+
+        function renderCompanyJobs(jobs) {
+            const container = document.getElementById('companyJobsList');
+            if (!container) return;
+
+            if (!jobs || jobs.length === 0) {
+                container.innerHTML = `
+                    <div style="text-align:center; padding: 40px 20px; background: #f8fafc; border-radius: var(--radius-lg); border: 1px dashed var(--border-light);">
+                        <i class="fa-solid fa-briefcase fa-2x" style="color:var(--text-light); margin-bottom:10px;"></i>
+                        <h4 style="font-size:1.1rem; color:var(--text-primary); margin-bottom:4px;">Chưa có vị trí tuyển dụng phù hợp</h4>
+                        <p style="color:var(--text-muted); font-size:0.85rem;">Công ty hiện chưa mở thêm vị trí tuyển dụng cho tiêu chí lọc này.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = jobs.map(job => {
+                const salaryBadge = formatSalary(job);
+                const deadlineDate = job.deadline ? new Date(job.deadline).toLocaleDateString('vi-VN') : 'Còn nhận hồ sơ';
+                const skillsHtml = (job.skills && job.skills.length > 0)
+                    ? job.skills.slice(0, 4).map(s => `<span class="skill-chip">${escapeHtml(s)}</span>`).join('')
+                    : '';
+
+                return `
+                    <div class="job-card" style="margin-bottom:0;">
+                        <div>
+                            <div class="job-card-top">
+                                <div class="company-logo">
+                                    ${state.company?.logoUrl ? `<img src="${state.company.logoUrl}" class="company-logo-img">` : `<i class="fa-solid fa-building"></i>`}
+                                </div>
+                                <div class="job-main-info">
+                                    <div class="job-title-row">
+                                        <a class="job-title-link" onclick="openJobDetailModal(${job.id})" title="${escapeHtml(job.title)}">
+                                            ${escapeHtml(job.title)}
+                                        </a>
+                                    </div>
+                                    <div class="job-company-name">${escapeHtml(state.company?.name || 'Doanh nghiệp')}</div>
+                                    <div class="job-badges-wrap">
+                                        <span class="badge-salary"><i class="fa-solid fa-coins"></i> ${salaryBadge}</span>
+                                        <span class="badge-location"><i class="fa-solid fa-location-dot"></i> ${escapeHtml(job.location || 'Toàn quốc')}</span>
+                                        <span class="badge-type">${escapeHtml(job.jobType || 'Toàn thời gian')}</span>
+                                        ${job.experienceLevel ? `<span class="badge-exp">${escapeHtml(job.experienceLevel)}</span>` : ''}
+                                    </div>
+                                </div>
+                            </div>
+                            ${skillsHtml ? `<div class="job-skills-list">${skillsHtml}</div>` : ''}
+                        </div>
+                        <div class="job-card-bottom">
+                            <div class="job-deadline"><i class="fa-regular fa-clock"></i> Hạn nộp: ${deadlineDate}</div>
+                            <div class="job-actions">
+                                <button class="btn btn-outline btn-sm" onclick="openJobDetailModal(${job.id})">Chi tiết</button>
+                                <button class="btn btn-primary btn-sm" onclick="openApplyJobModal(${job.id}, '${escapeHtml(job.title)}')">Ứng tuyển</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function filterJobsByType(btn, type) {
+            state.currentFilter = type;
+            document.querySelectorAll('#jobsSection .tab-btn').forEach(b => b.classList.remove('active'));
+            if (btn && btn.classList) {
+                btn.classList.add('active');
+            } else if (event && event.target) {
+                event.target.classList.add('active');
+            }
+            applyFilters();
+        }
+
+        function handleJobSearch() {
+            state.searchKeyword = document.getElementById('jobSearchInput').value.trim().toLowerCase();
+            applyFilters();
+        }
+
+        function applyFilters() {
+            let res = [...state.jobs];
+            if (state.currentFilter !== 'all') {
+                const target = state.currentFilter.toLowerCase();
+                res = res.filter(j => {
+                    const jt = (j.jobType || '').toLowerCase();
+                    const loc = (j.location || '').toLowerCase();
+                    const title = (j.title || '').toLowerCase();
+
+                    if (target === 'full-time' || target === 'toàn thời gian') {
+                        return jt.includes('full') || jt.includes('toàn thời gian') || jt.includes('toan thoi gian');
+                    }
+                    if (target === 'part-time' || target === 'bán thời gian') {
+                        return jt.includes('part') || jt.includes('bán thời gian') || jt.includes('ban thoi gian');
+                    }
+                    if (target === 'remote' || target === 'từ xa') {
+                        return jt.includes('remote') || loc.includes('remote') || jt.includes('từ xa') || jt.includes('tu xa') || loc.includes('từ xa');
+                    }
+                    if (target === 'hybrid' || target === 'linh hoạt') {
+                        return jt.includes('hybrid') || jt.includes('linh hoạt') || jt.includes('linh hoat') || loc.includes('hybrid');
+                    }
+                    if (target === 'internship' || target === 'thực tập' || target === 'thực tập sinh') {
+                        return jt.includes('intern') || jt.includes('thực tập') || jt.includes('thuc tap') || title.includes('intern') || title.includes('thực tập');
+                    }
+                    return jt.includes(target) || loc.includes(target);
+                });
+            }
+            if (state.searchKeyword) {
+                res = res.filter(j => (j.title || '').toLowerCase().includes(state.searchKeyword) ||
+                                      (j.location || '').toLowerCase().includes(state.searchKeyword) ||
+                                      (j.description || '').toLowerCase().includes(state.searchKeyword));
+            }
+            state.filteredJobs = res;
+            renderCompanyJobs(res);
+        }
+
+        async function loadOtherCompanies() {
+            try {
+                const res = await fetch('/api/Companies');
+                const list = await res.json();
+                const container = document.getElementById('otherCompaniesList');
+                if (!container || !list) return;
+
+                const others = list.filter(c => c.id != state.companyId).slice(0, 4);
+                container.innerHTML = others.map(c => `
+                    <a href="company-detail.html?id=${c.id}" class="other-company-item">
+                        <div class="other-company-avatar">
+                            ${c.logoUrl ? `<img src="${c.logoUrl}">` : c.name[0]}
+                        </div>
+                        <div style="flex:1; min-width:0;">
+                            <div style="font-weight:700; font-size:0.88rem; color:var(--text-primary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(c.name)}</div>
+                            <div style="font-size:0.75rem; color:var(--text-muted);"><i class="fa-solid fa-briefcase"></i> ${c.jobs ? c.jobs.length : 0} việc làm</div>
+                        </div>
+                    </a>
+                `).join('');
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        // Job Details Modal
+        async function openJobDetailModal(jobId) {
+            try {
+                const res = await fetch(`/api/Jobs/${jobId}`);
+                const job = await res.json();
+
+                document.getElementById('detailTitle').textContent = job.title;
+                document.getElementById('detailCompany').textContent = job.companyName || state.company?.name;
+                document.getElementById('detailSalary').textContent = formatSalary(job);
+                document.getElementById('detailLocation').textContent = job.location || 'Toàn quốc';
+                document.getElementById('detailJobType').textContent = job.jobType || 'Full-time';
+                document.getElementById('detailExp').textContent = job.experienceLevel || 'Không yêu cầu';
+
+                document.getElementById('detailDescription').textContent = job.description || 'Đang cập nhật...';
+                document.getElementById('detailRequirements').textContent = job.requirements || 'Trao đổi chi tiết khi phỏng vấn.';
+                document.getElementById('detailBenefits').textContent = job.benefits || 'Đầy đủ chế độ theo quy định pháp luật.';
+
+                const logoWrap = document.getElementById('detailCompanyLogoWrap');
+                if (logoWrap) {
+                    logoWrap.innerHTML = state.company?.logoUrl ? `<img src="${state.company.logoUrl}" style="width:100%; height:100%; object-fit:contain;">` : `<i class="fa-solid fa-building"></i>`;
+                }
+
+                document.getElementById('detailApplyBtn').onclick = () => {
+                    closeModal('jobDetailModal');
+                    openApplyJobModal(job.id, job.title);
+                };
+
+                openModal('jobDetailModal');
+            } catch (err) {
+                showToast("Không thể tải thông tin việc làm", "error");
+            }
+        }
+
+        // Apply Modal
+        function openApplyJobModal(jobId, jobTitle) {
+            document.getElementById('applyJobId').value = jobId;
+            document.getElementById('applyJobTitleText').textContent = jobTitle;
+
+            if (state.currentUser) {
+                document.getElementById('applyFullName').value = state.currentUser.username || '';
+                document.getElementById('applyEmail').value = state.currentUser.email || '';
+            }
+
+            openModal('applyModal');
+        }
+
+        async function handleCvFileSelect(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            document.getElementById('applyUploadFileName').innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Đang tải lên: ${escapeHtml(file.name)}...`;
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const res = await fetch('/api/Files/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.message || 'Tải file thất bại');
+
+                document.getElementById('applyResumeUrl').value = data.fileUrl || data.relativePath;
+                document.getElementById('applyUploadFileName').innerHTML = `<i class="fa-solid fa-circle-check" style="color:#10b981;"></i> Đã tải lên: <strong>${escapeHtml(file.name)}</strong>`;
+                showToast("Tải CV lên thành công!", "success");
+            } catch (err) {
+                document.getElementById('applyUploadFileName').textContent = "Tải file thất bại. Nhấp để thử lại.";
+                showToast(err.message, "error");
+            }
+        }
+
+        async function handleApplySubmit(e) {
+            e.preventDefault();
+            const jobId = parseInt(document.getElementById('applyJobId').value);
+            const fullName = document.getElementById('applyFullName').value.trim();
+            const email = document.getElementById('applyEmail').value.trim();
+            const phone = document.getElementById('applyPhone').value.trim();
+            const resumeUrl = document.getElementById('applyResumeUrl').value.trim();
+            const coverLetter = document.getElementById('applyCoverLetter').value.trim();
+            const btn = document.getElementById('applySubmitBtn');
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang nộp hồ sơ...';
+
+            try {
+                const headers = { 'Content-Type': 'application/json' };
+                if (state.token) headers['Authorization'] = `Bearer ${state.token}`;
+
+                const res = await fetch('/api/Applications', {
+                    method: 'POST',
+                    headers: headers,
+                    body: JSON.stringify({ jobId, fullName, email, phone, resumeUrl, coverLetter })
+                });
+
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.message || data.detail || 'Nộp hồ sơ thất bại.');
+
+                closeModal('applyModal');
+                showToast("Chúc mừng! Đã nộp hồ sơ ứng tuyển thành công.", "success");
+            } catch (err) {
+                showToast(err.message, "error");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Gửi hồ sơ ứng tuyển';
+            }
+        }
+
+        // Helpers
+        function formatSalary(job) {
+            if (job.salaryMin && job.salaryMax) {
+                const min = (job.salaryMin / 1000000).toFixed(0);
+                const max = (job.salaryMax / 1000000).toFixed(0);
+                return `${min} - ${max} Triệu`;
+            }
+            if (job.salary && job.salary > 0) {
+                const val = (job.salary / 1000000).toFixed(0);
+                return `${val} Triệu`;
+            }
+            return 'Thỏa thuận';
+        }
+
+        function openModal(id) {
+            const m = document.getElementById(id);
+            if (m) m.classList.add('active');
+        }
+
+        function closeModal(id) {
+            const m = document.getElementById(id);
+            if (m) m.classList.remove('active');
+        }
+
+        function showToast(msg, type = 'info') {
+            const c = document.getElementById('toastContainer');
+            if (!c) return;
+            const t = document.createElement('div');
+            t.className = `toast toast-${type}`;
+            t.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-circle-check' : 'fa-circle-exclamation'}"></i><div class="toast-message">${escapeHtml(msg)}</div>`;
+            c.appendChild(t);
+            setTimeout(() => {
+                t.classList.add('hiding');
+                setTimeout(() => t.remove(), 300);
+            }, 3000);
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+    </script>
+</body>
+</html>

@@ -249,6 +249,8 @@ public class CompaniesController : ControllerBase
                 Email = company.Email,
                 Phone = company.Phone,
                 LogoUrl = company.LogoUrl,
+                IsVerified = company.IsVerified,
+                BusinessLicenseUrl = company.BusinessLicenseUrl,
                 Jobs = company.Jobs.Select(job => new JobResponseDto
                 {
                     Id = job.Id,
@@ -280,7 +282,10 @@ public class CompaniesController : ControllerBase
     {
         var company = await db.Companies.AsNoTracking()
             .Include(item => item.Jobs)
-            .ThenInclude(job => job.Category)
+                .ThenInclude(job => job.Category)
+            .Include(item => item.Jobs)
+                .ThenInclude(job => job.JobSkills)
+                .ThenInclude(js => js.Skill)
             .FirstOrDefaultAsync(item => item.Id == id);
 
         if (company is null)
@@ -299,6 +304,8 @@ public class CompaniesController : ControllerBase
             Email = company.Email,
             Phone = company.Phone,
             LogoUrl = company.LogoUrl,
+            IsVerified = company.IsVerified,
+            BusinessLicenseUrl = company.BusinessLicenseUrl,
             Jobs = company.Jobs.Select(job => new JobResponseDto
             {
                 Id = job.Id,
@@ -307,13 +314,17 @@ public class CompaniesController : ControllerBase
                 Salary = job.Salary,
                 SalaryMin = job.SalaryMin,
                 SalaryMax = job.SalaryMax,
-                CompanyName = job.CompanyName,
+                CompanyName = !string.IsNullOrWhiteSpace(job.CompanyName) ? job.CompanyName : company.Name,
+                CompanyLogoUrl = company.LogoUrl,
                 Location = job.Location,
                 JobType = job.JobType,
+                ExperienceLevel = job.ExperienceLevel,
                 CompanyId = job.CompanyId,
                 CategoryName = job.Category?.Name,
+                Skills = job.JobSkills.Where(js => js.Skill != null).Select(js => js.Skill!.Name).ToList(),
                 Deadline = job.Deadline,
-                IsActive = job.IsActive
+                IsActive = job.IsActive,
+                CreatedAt = job.CreatedAt
             }).ToList()
         });
     }
@@ -413,5 +424,23 @@ public class CompaniesController : ControllerBase
         db.Companies.Remove(company);
         await db.SaveChangesAsync();
         return NoContent();
+    }
+
+    /// <summary>
+    /// Duyệt / Xác thực doanh nghiệp (Dành cho Quản trị viên)
+    /// </summary>
+    [HttpPut("{id:int}/verify")]
+    public async Task<IActionResult> ToggleVerify(int id, [FromBody] VerifyCompanyDto? req)
+    {
+        var company = await db.Companies.FindAsync(id);
+        if (company is null)
+        {
+            throw new NotFoundException($"Không tìm thấy công ty với Id = {id}.");
+        }
+
+        company.IsVerified = req != null ? req.IsVerified : !company.IsVerified;
+        await db.SaveChangesAsync();
+
+        return Ok(new { message = $"Đã cập nhật trạng thái xác thực của {company.Name}.", isVerified = company.IsVerified });
     }
 }

@@ -20,5 +20,9 @@ public class Company
 
     public string? LogoUrl { get; set; } = string.Empty;
 
+    public bool IsVerified { get; set; } = true;
+
+    public string? BusinessLicenseUrl { get; set; }
+
     public ICollection<Job> Jobs { get; set; } = new List<Job>();
 }

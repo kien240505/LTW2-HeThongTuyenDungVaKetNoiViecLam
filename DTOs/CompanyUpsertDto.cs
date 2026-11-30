@@ -26,5 +26,14 @@ public class CompanyUpsertDto
     public string Phone { get; set; } = string.Empty;
 
     public string? LogoUrl { get; set; } = string.Empty;
+
+    public bool IsVerified { get; set; } = true;
+
+    public string? BusinessLicenseUrl { get; set; }
+}
+
+public class VerifyCompanyDto
+{
+    public bool IsVerified { get; set; }
 }
 
