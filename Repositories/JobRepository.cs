@@ -40,7 +40,31 @@ public class JobRepository : IJobRepository
 
         if (!string.IsNullOrWhiteSpace(jobType))
         {
-            query = query.Where(job => job.JobType == jobType);
+            var jt = jobType.Trim().ToLower();
+            if (jt == "full-time" || jt == "toàn thời gian")
+            {
+                query = query.Where(job => job.JobType.ToLower().Contains("full") || job.JobType.ToLower().Contains("toàn thời gian") || job.JobType.ToLower().Contains("toan thoi gian"));
+            }
+            else if (jt == "part-time" || jt == "bán thời gian")
+            {
+                query = query.Where(job => job.JobType.ToLower().Contains("part") || job.JobType.ToLower().Contains("bán thời gian") || job.JobType.ToLower().Contains("ban thoi gian"));
+            }
+            else if (jt == "remote" || jt == "từ xa")
+            {
+                query = query.Where(job => job.JobType.ToLower().Contains("remote") || job.Location.ToLower().Contains("remote") || job.JobType.ToLower().Contains("từ xa") || job.Location.ToLower().Contains("từ xa"));
+            }
+            else if (jt == "hybrid" || jt == "linh hoạt")
+            {
+                query = query.Where(job => job.JobType.ToLower().Contains("hybrid") || job.JobType.ToLower().Contains("linh hoạt") || job.Location.ToLower().Contains("hybrid"));
+            }
+            else if (jt == "internship" || jt == "thực tập" || jt == "thực tập sinh")
+            {
+                query = query.Where(job => job.JobType.ToLower().Contains("intern") || job.JobType.ToLower().Contains("thực tập") || job.Title.ToLower().Contains("intern") || job.Title.ToLower().Contains("thực tập"));
+            }
+            else
+            {
+                query = query.Where(job => job.JobType.ToLower().Contains(jt));
+            }
         }
 
         if (categoryId.HasValue && categoryId.Value > 0)
