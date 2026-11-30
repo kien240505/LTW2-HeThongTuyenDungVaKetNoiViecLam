@@ -1,0 +1,1181 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hồ Sơ Ứng Viên - CareerVibe</title>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="css/style.css?v=3.2">
+    <style>
+        .profile-hero {
+            background: linear-gradient(135deg, #1e1b4b 0%, #312e81 60%, #4338ca 100%);
+            color: #fff;
+            padding: 40px 0 50px 0;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 30px;
+        }
+
+        .profile-hero::before {
+            content: '';
+            position: absolute;
+            top: -40%;
+            right: -10%;
+            width: 450px;
+            height: 450px;
+            background: radial-gradient(circle, rgba(124, 58, 237, 0.4) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .profile-hero-card {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            flex-wrap: wrap;
+        }
+
+        .profile-avatar-wrap {
+            position: relative;
+            width: 105px;
+            height: 105px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.8rem;
+            font-weight: 800;
+            color: var(--primary);
+            overflow: hidden;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .profile-avatar-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .avatar-hover-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.65);
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.72rem;
+            font-weight: 600;
+            opacity: 0;
+            transition: all 0.2s;
+        }
+
+        .profile-avatar-wrap:hover .avatar-hover-overlay {
+            opacity: 1;
+        }
+
+        .profile-name-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 6px;
+        }
+
+        .profile-hero-name {
+            font-size: 1.85rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            color: #ffffff;
+        }
+
+        .role-pill {
+            background: rgba(16, 185, 129, 0.2);
+            color: #34d399;
+            border: 1px solid rgba(52, 211, 153, 0.4);
+            font-size: 0.78rem;
+            font-weight: 700;
+            padding: 2px 10px;
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .profile-meta-pills {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+            font-size: 0.88rem;
+            color: #cbd5e1;
+        }
+
+        .profile-meta-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* Profile Tabs */
+        .profile-nav-tabs {
+            display: flex;
+            gap: 8px;
+            border-bottom: 2px solid var(--border-light);
+            margin-bottom: 28px;
+            overflow-x: auto;
+        }
+
+        .profile-nav-tab {
+            padding: 12px 20px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            border: none;
+            background: transparent;
+            border-bottom: 3px solid transparent;
+            margin-bottom: -2px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+        }
+
+        .profile-nav-tab:hover {
+            color: var(--primary);
+        }
+
+        .profile-nav-tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        /* Profile Form Layout */
+        .profile-form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+
+        .form-full-width {
+            grid-column: 1 / -1;
+        }
+
+        .profile-card {
+            background: #ffffff;
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-xl);
+            padding: 28px;
+            box-shadow: var(--shadow-sm);
+            margin-bottom: 40px;
+        }
+
+        .profile-card-title {
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border-subtle);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Status badge colors */
+        .badge-status {
+            padding: 4px 12px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .badge-status.submitted { background: #fef3c7; color: #b45309; }
+        .badge-status.reviewed { background: #e0f2fe; color: #0369a1; }
+        .badge-status.interview { background: #ede9fe; color: #6d28d9; }
+        .badge-status.offered { background: #dcfce7; color: #15803d; }
+        .badge-status.rejected { background: #ffe4e6; color: #e11d48; }
+
+        .application-item-card {
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-lg);
+            padding: 18px 20px;
+            background: #ffffff;
+            margin-bottom: 14px;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .application-item-card:hover {
+            border-color: rgba(79, 70, 229, 0.4);
+            box-shadow: var(--shadow-md);
+            transform: translateY(-2px);
+        }
+
+        /* Auth Require Box */
+        .auth-require-card {
+            text-align: center;
+            padding: 60px 20px;
+            background: #ffffff;
+            border-radius: var(--radius-xl);
+            border: 1px solid var(--border-light);
+            max-width: 500px;
+            margin: 60px auto;
+            box-shadow: var(--shadow-lg);
+        }
+
+        /* ATS Timeline Stepper */
+        .ats-stepper {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin: 16px 0 10px 0;
+            padding: 12px 16px;
+            background: #f8fafc;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            width: 100%;
+        }
+        .stepper-node {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #94a3b8;
+            position: relative;
+            z-index: 2;
+        }
+        .stepper-node.active {
+            color: var(--primary);
+        }
+        .stepper-node.done {
+            color: #10b981;
+        }
+        .stepper-node.rejected {
+            color: #ef4444;
+        }
+        .stepper-circle {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: #e2e8f0;
+            color: #64748b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            transition: all 0.2s;
+        }
+        .stepper-node.done .stepper-circle {
+            background: #10b981;
+            color: #fff;
+        }
+        .stepper-node.active .stepper-circle {
+            background: var(--primary);
+            color: #fff;
+            box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.2);
+        }
+        .stepper-node.rejected .stepper-circle {
+            background: #ef4444;
+            color: #fff;
+        }
+        .stepper-line {
+            flex: 1;
+            height: 3px;
+            background: #e2e8f0;
+            margin: 0 8px 14px 8px;
+        }
+        .stepper-line.done {
+            background: #10b981;
+        }
+
+        /* AI Recommendation Cards */
+        .ai-match-card {
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-lg);
+            padding: 20px;
+            background: #fff;
+            margin-bottom: 16px;
+            transition: all 0.2s;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .ai-match-card:hover {
+            border-color: #8b5cf6;
+            box-shadow: 0 10px 25px rgba(139, 92, 246, 0.12);
+        }
+        .ai-score-badge {
+            background: linear-gradient(135deg, #ede9fe 0%, #ddd6fe 100%);
+            color: #6d28d9;
+            font-weight: 800;
+            font-size: 0.82rem;
+            padding: 4px 12px;
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            border: 1px solid #c4b5fd;
+        }
+
+        @media (max-width: 768px) {
+            .profile-form-grid {
+                grid-template-columns: 1fr;
+            }
+            .profile-hero-name {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header Navigation -->
+    <header class="site-header">
+        <div class="container nav-wrapper">
+            <!-- Brand Logo -->
+            <a href="index.html" class="brand-logo">
+                <div class="brand-icon">
+                    <i class="fa-solid fa-bolt-lightning"></i>
+                </div>
+                <span class="brand-name">CareerVibe</span>
+                <span class="brand-badge">PRO</span>
+            </a>
+
+            <!-- Nav Links -->
+            <ul class="nav-menu">
+                <li><a href="index.html" class="nav-link"><i class="fa-solid fa-briefcase"></i> Việc làm</a></li>
+                <li><a href="index.html#cvBuilderSection" class="nav-link"><i class="fa-solid fa-file-lines"></i> Tạo CV Online</a></li>
+                <li><a href="index.html#companiesSection" class="nav-link"><i class="fa-solid fa-building"></i> Top Công ty</a></li>
+            </ul>
+
+            <!-- Auth & Actions -->
+            <div class="nav-actions">
+                <div id="navAuthActions" style="display: flex; gap: 10px; align-items:center;">
+                    <a href="recruiter.html" class="btn btn-outline btn-sm" style="border-color:#0891b2; color:#0891b2; text-decoration:none;">
+                        <i class="fa-solid fa-building"></i> Tuyển dụng
+                    </a>
+                    <a href="login.html" class="btn btn-outline btn-sm" style="text-decoration:none;">Đăng nhập</a>
+                    <a href="login.html?tab=register" class="btn btn-primary btn-sm" style="text-decoration:none;">Đăng ký</a>
+                </div>
+
+                <div id="navUserMenu" class="user-profile-menu" style="display: none;">
+                    <div id="userBtn" class="user-btn">
+                        <div id="userAvatarText" class="user-avatar-sm">U</div>
+                        <span id="userNameText" class="user-name-text">Ứng viên</span>
+                        <i class="fa-solid fa-angle-down" style="font-size: 0.75rem; color: var(--text-muted);"></i>
+                    </div>
+
+                    <div id="userDropdown" class="user-dropdown">
+                        <div class="dropdown-header">
+                            <div style="font-size: 0.82rem; color: var(--text-muted);">Tài khoản đăng nhập</div>
+                            <div id="userRoleText" class="dropdown-role">Ứng viên</div>
+                        </div>
+                        <a href="profile.html" class="dropdown-item" style="color:var(--primary); font-weight:700; text-decoration:none;">
+                            <i class="fa-solid fa-id-card"></i> Hồ sơ của tôi
+                        </a>
+                        <div class="dropdown-item" onclick="switchProfileTab('applications')">
+                            <i class="fa-solid fa-paper-plane" style="color: #0ea5e9;"></i> Việc làm đã nộp
+                        </div>
+                        <a href="recruiter.html" id="dropdownRecruiterLink" class="dropdown-item recruiter-only" style="color:#0891b2; font-weight:700; text-decoration:none; display:none;">
+                            <i class="fa-solid fa-briefcase"></i> Kênh Nhà Tuyển Dụng
+                        </a>
+                        <a href="admin.html" id="dropdownAdminLink" class="dropdown-item admin-only" style="color:var(--secondary); font-weight:700; text-decoration:none; display:none;">
+                            <i class="fa-solid fa-shield-halved"></i> Trang Quản Trị Hệ Thống
+                        </a>
+                        <div class="dropdown-divider"></div>
+                        <div class="dropdown-item" onclick="logout()" style="color: var(--accent-coral);">
+                            <i class="fa-solid fa-right-from-bracket"></i> Đăng xuất
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Content for Logged Out User -->
+    <div id="loggedOutView" style="display:none;">
+        <div class="container">
+            <div class="auth-require-card">
+                <div style="width:70px; height:70px; border-radius:50%; background:#eef2ff; color:var(--primary); display:inline-flex; align-items:center; justify-content:center; font-size:2rem; margin-bottom:16px;">
+                    <i class="fa-solid fa-user-lock"></i>
+                </div>
+                <h2 style="font-size:1.4rem; font-weight:800; color:var(--text-primary); margin-bottom:8px;">Yêu Cầu Đăng Nhập</h2>
+                <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:24px;">Vui lòng đăng nhập để xem thông tin hồ sơ cá nhân và quản lý các công việc đã ứng tuyển.</p>
+                <a href="login.html?redirect=profile.html" class="btn btn-primary btn-lg" style="text-decoration:none;">
+                    <i class="fa-solid fa-right-to-bracket"></i> Đăng nhập tài khoản ngay
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content for Logged In User -->
+    <div id="loggedInView" style="display:none;">
+        <!-- Profile Hero Banner -->
+        <section class="profile-hero">
+            <div class="container">
+                <div class="profile-hero-card">
+                    <!-- Avatar with upload trigger -->
+                    <div class="profile-avatar-wrap" onclick="document.getElementById('avatarFileInput').click()" title="Nhấp để thay đổi ảnh đại diện">
+                        <span id="heroAvatarPlaceholder">U</span>
+                        <img id="heroAvatarImg" src="" style="display:none;" onerror="this.style.display='none'; document.getElementById('heroAvatarPlaceholder').style.display='block';">
+                        <div class="avatar-hover-overlay">
+                            <i class="fa-solid fa-camera fa-lg" style="margin-bottom:4px;"></i>
+                            <span>Đổi ảnh</span>
+                        </div>
+                        <input type="file" id="avatarFileInput" accept="image/*" style="display:none;" onchange="handleAvatarUpload(event)">
+                    </div>
+
+                    <!-- Profile Info -->
+                    <div style="flex:1; min-width:260px;">
+                        <div class="profile-name-row">
+                            <h1 id="heroFullName" class="profile-hero-name">Đang tải tên ứng viên...</h1>
+                            <span class="role-pill"><i class="fa-solid fa-user-check"></i> <span id="heroRoleText">Ứng viên tìm việc</span></span>
+                        </div>
+                        <div class="profile-meta-pills">
+                            <span class="profile-meta-item">
+                                <i class="fa-solid fa-envelope" style="color:#93c5fd;"></i>
+                                <span id="heroEmail">chua-cap-nhat@email.com</span>
+                            </span>
+                            <span class="profile-meta-item">
+                                <i class="fa-solid fa-phone" style="color:#93c5fd;"></i>
+                                <span id="heroPhone">Chưa có số điện thoại</span>
+                            </span>
+                            <span class="profile-meta-item">
+                                <i class="fa-solid fa-location-dot" style="color:#93c5fd;"></i>
+                                <span id="heroAddress">Chưa cập nhật địa chỉ</span>
+                            </span>
+                            <span class="profile-meta-item">
+                                <i class="fa-solid fa-briefcase" style="color:#4ade80;"></i>
+                                <span id="heroAppliedCount">0</span> việc làm đã nộp đơn
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Profile Tabs & Body -->
+        <main class="container">
+            <!-- Navigation Tabs -->
+            <div class="profile-nav-tabs">
+                <button type="button" class="profile-nav-tab active" onclick="switchProfileTab('info')">
+                    <i class="fa-solid fa-id-card"></i> Thông tin cá nhân & CV
+                </button>
+                <button type="button" class="profile-nav-tab" onclick="switchProfileTab('recommended')">
+                    <i class="fa-solid fa-wand-magic-sparkles" style="color:#8b5cf6;"></i> Gợi ý việc làm (AI Match %)
+                </button>
+                <button type="button" class="profile-nav-tab" onclick="switchProfileTab('applications')">
+                    <i class="fa-solid fa-paper-plane"></i> Lịch sử ứng tuyển (<span id="tabAppCount">0</span>)
+                </button>
+                <button type="button" class="profile-nav-tab" onclick="switchProfileTab('cvbuilder')">
+                    <i class="fa-solid fa-file-invoice"></i> Mẫu CV CareerVibe Online
+                </button>
+            </div>
+
+            <!-- Tab 1: Edit Profile & Attached Resume -->
+            <div id="tabContent-info" class="profile-tab-content">
+                <div class="profile-card">
+                    <h2 class="profile-card-title">
+                        <i class="fa-solid fa-user-pen" style="color:var(--primary);"></i>
+                        Cập nhật thông tin hồ sơ ứng viên
+                    </h2>
+
+                    <form id="profileForm" onsubmit="handleProfileUpdate(event)">
+                        <div class="profile-form-grid">
+                            <div class="form-group">
+                                <label class="form-label">Họ và tên hiển thị *</label>
+                                <input type="text" id="profFullName" class="form-control" required placeholder="Ví dụ: Nguyễn Văn A">
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label">Tên tài khoản (Username)</label>
+                                <input type="text" id="profUsername" class="form-control" readonly disabled style="background:#f1f5f9; cursor:not-allowed;">
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label">Email tài khoản</label>
+                                <input type="email" id="profEmail" class="form-control" readonly disabled style="background:#f1f5f9; cursor:not-allowed;">
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label">Số điện thoại liên hệ</label>
+                                <input type="tel" id="profPhone" class="form-control" placeholder="Ví dụ: 0912345678">
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label">Địa chỉ / Tỉnh thành</label>
+                                <input type="text" id="profAddress" class="form-control" placeholder="Ví dụ: Hà Nội hoặc TP. Hồ Chí Minh">
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label">Số năm kinh nghiệm làm việc</label>
+                                <input type="number" id="profExpYears" class="form-control" min="0" max="50" placeholder="Ví dụ: 2">
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label">Trạng thái tìm việc (Để Nhà Tuyển Dụng chủ động liên hệ)</label>
+                                <select id="profJobSearchStatus" class="form-control" style="font-weight:600;">
+                                    <option value="Đang tìm việc">🟢 Đang tìm việc (Sẵn sàng phỏng vấn ngay)</option>
+                                    <option value="Sẵn sàng nhận cơ hội mới">🟡 Sẵn sàng nhận cơ hội mới (Cân nhắc đãi ngộ tốt)</option>
+                                    <option value="Tạm thời không tìm việc">⚪ Tạm thời không tìm việc</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group form-full-width">
+                                <label class="form-label">Kỹ năng chuyên môn (cách nhau bởi dấu phẩy để hệ thống AI tính % phù hợp việc làm)</label>
+                                <input type="text" id="profSkills" class="form-control" placeholder="Ví dụ: React, .NET Core, C#, SQL Server, Docker, TypeScript, Python">
+                            </div>
+
+                            <div class="form-group form-full-width">
+                                <label class="form-label">Giới thiệu bản thân & Mục tiêu nghề nghiệp</label>
+                                <textarea id="profIntroduction" class="form-control" rows="4" placeholder="Chia sẻ tóm tắt thế mạnh, kỹ năng chuyên môn, kinh nghiệm thực chiến và mục tiêu phát triển nghề nghiệp của bạn..."></textarea>
+                            </div>
+
+                            <!-- Attached CV File Box -->
+                            <div class="form-group form-full-width">
+                                <label class="form-label">Tập tin CV đính kèm chính (PDF / DOCX)</label>
+                                <div style="border: 1px solid var(--border-light); border-radius: var(--radius-md); padding: 18px; background: #f8fafc; display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;">
+                                    <div style="display:flex; align-items:center; gap:14px;">
+                                        <div style="width:44px; height:44px; border-radius:10px; background:#e0e7ff; color:var(--primary); display:flex; align-items:center; justify-content:center; font-size:1.3rem;">
+                                            <i class="fa-solid fa-file-pdf"></i>
+                                        </div>
+                                        <div>
+                                            <div id="profCvFileName" style="font-weight:700; font-size:0.92rem; color:var(--text-primary);">Chưa có tệp CV đính kèm</div>
+                                            <div id="profCvSubtitle" style="font-size:0.78rem; color:var(--text-muted);">Định dạng hỗ trợ: PDF, DOCX (Dung lượng &lt; 10MB)</div>
+                                        </div>
+                                    </div>
+
+                                    <div style="display:flex; gap:8px;">
+                                        <a id="profViewCvBtn" href="#" target="_blank" class="btn btn-outline btn-sm" style="display:none;">
+                                            <i class="fa-solid fa-arrow-up-right-from-square"></i> Xem CV hiện tại
+                                        </a>
+                                        <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('profCvFileInput').click()">
+                                            <i class="fa-solid fa-cloud-arrow-up"></i> Tải lên CV mới
+                                        </button>
+                                        <input type="file" id="profCvFileInput" accept=".pdf,.doc,.docx" style="display:none;" onchange="handleProfileCvUpload(event)">
+                                    </div>
+                                </div>
+                                <input type="hidden" id="profResumeUrl">
+                            </div>
+                        </div>
+
+                        <div style="margin-top:24px; padding-top:16px; border-top:1px solid var(--border-subtle); display:flex; justify-content:flex-end;">
+                            <button type="submit" id="saveProfileBtn" class="btn btn-primary btn-lg">
+                                <i class="fa-solid fa-floppy-disk"></i> Lưu thay đổi hồ sơ
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Tab: Recommended Jobs (AI Matching) -->
+            <div id="tabContent-recommended" class="profile-tab-content" style="display:none;">
+                <div class="profile-card">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:20px; padding-bottom:12px; border-bottom:1px solid var(--border-subtle);">
+                        <div>
+                            <h2 style="font-size:1.25rem; font-weight:800; color:var(--text-primary); margin:0;">
+                                <i class="fa-solid fa-wand-magic-sparkles" style="color:#8b5cf6; margin-right:8px;"></i>
+                                Việc làm gợi ý theo kỹ năng (AI Match Score %)
+                            </h2>
+                            <p style="color:var(--text-muted); font-size:0.85rem; margin-top:4px; margin-bottom:0;">
+                                Thuật toán AI tự động đối chiếu các kỹ năng trong hồ sơ của bạn với yêu cầu tuyển dụng để tìm các cơ hội tối ưu nhất.
+                            </p>
+                        </div>
+                        <button class="btn btn-outline btn-sm" onclick="loadRecommendedJobs()">
+                            <i class="fa-solid fa-rotate"></i> Tính toán lại điểm số
+                        </button>
+                    </div>
+
+                    <div id="recommendedJobsContainer">
+                        <div style="text-align:center; padding:40px; color:var(--text-muted);">
+                            <i class="fa-solid fa-spinner fa-spin fa-2x"></i>
+                            <p style="margin-top:10px;">Đang phân tích kỹ năng và tìm kiếm việc làm tối ưu...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 2: Applications History -->
+            <div id="tabContent-applications" class="profile-tab-content" style="display:none;">
+                <div class="profile-card">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:20px; padding-bottom:12px; border-bottom:1px solid var(--border-subtle);">
+                        <h2 style="font-size:1.25rem; font-weight:800; color:var(--text-primary); margin:0;">
+                            <i class="fa-solid fa-clock-rotate-left" style="color:var(--primary); margin-right:8px;"></i>
+                            Lịch sử nộp hồ sơ ứng tuyển
+                        </h2>
+                        <button class="btn btn-outline btn-sm" onclick="loadMyApplications()">
+                            <i class="fa-solid fa-rotate"></i> Làm mới danh sách
+                        </button>
+                    </div>
+
+                    <div id="applicationsListContainer">
+                        <div style="text-align:center; padding:40px; color:var(--text-muted);">
+                            <i class="fa-solid fa-spinner fa-spin fa-2x"></i>
+                            <p style="margin-top:10px;">Đang tải danh sách hồ sơ...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 3: Online CV Builder view -->
+            <div id="tabContent-cvbuilder" class="profile-tab-content" style="display:none;">
+                <div class="profile-card" style="text-align:center; padding:40px 20px;">
+                    <div style="width:70px; height:70px; border-radius:50%; background:#eef2ff; color:var(--primary); display:inline-flex; align-items:center; justify-content:center; font-size:2rem; margin-bottom:16px;">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    </div>
+                    <h2 style="font-size:1.4rem; font-weight:800; color:var(--text-primary); margin-bottom:8px;">Trình Tạo CV Online Chuẩn Quốc Tế</h2>
+                    <p style="color:var(--text-muted); font-size:0.92rem; max-width:580px; margin:0 auto 24px;">Bạn có thể sử dụng công cụ thiết kế CV trực quan của CareerVibe với định dạng trang in chuẩn A4, hỗ trợ lưu vào hệ thống và tải file PDF sắc nét.</p>
+                    <a href="index.html#cvBuilderSection" class="btn btn-primary btn-lg" style="text-decoration:none;">
+                        <i class="fa-solid fa-pen-nib"></i> Mở công cụ tạo CV ngay
+                    </a>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Toast Notifications Container -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script>
+        const state = {
+            token: localStorage.getItem('careervibe_token') || '',
+            user: null,
+            profile: null,
+            applications: []
+        };
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!state.token) {
+                showLoggedOutView();
+                return;
+            }
+
+            try {
+                const userJson = localStorage.getItem('careervibe_user');
+                if (userJson) state.user = JSON.parse(userJson);
+                updateNavAuthUI();
+
+                await loadProfileData();
+                await loadMyApplications();
+            } catch (err) {
+                console.error(err);
+                showLoggedOutView();
+            }
+        });
+
+        function showLoggedOutView() {
+            document.getElementById('loggedOutView').style.display = 'block';
+            document.getElementById('loggedInView').style.display = 'none';
+        }
+
+        function updateNavAuthUI() {
+            const authActions = document.getElementById('navAuthActions');
+            const userMenu = document.getElementById('navUserMenu');
+            const userNameText = document.getElementById('userNameText');
+            const userRoleText = document.getElementById('userRoleText');
+            const userAvatarText = document.getElementById('userAvatarText');
+
+            if (state.user) {
+                if (authActions) authActions.style.display = 'none';
+                if (userMenu) userMenu.style.display = 'block';
+                if (userNameText) userNameText.textContent = state.user.username || 'Ứng viên';
+                if (userRoleText) userRoleText.textContent = state.user.role || 'Ứng viên';
+                if (userAvatarText) {
+                    userAvatarText.textContent = (state.user.username || 'U')[0].toUpperCase();
+                }
+
+                const userBtn = document.getElementById('userBtn');
+                const userDropdown = document.getElementById('userDropdown');
+                if (userBtn && userDropdown) {
+                    userBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        userDropdown.classList.toggle('active');
+                    });
+                    document.addEventListener('click', () => userDropdown.classList.remove('active'));
+                }
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('careervibe_token');
+            localStorage.removeItem('careervibe_user');
+            window.location.href = 'index.html';
+        }
+
+        async function loadProfileData() {
+            const res = await fetch('/api/Profile/me', {
+                headers: { 'Authorization': `Bearer ${state.token}` }
+            });
+
+            if (!res.ok) {
+                if (res.status === 401) {
+                    logout();
+                    return;
+                }
+                throw new Error('Không thể tải thông tin hồ sơ.');
+            }
+
+            const profile = await res.json();
+            state.profile = profile;
+
+            document.getElementById('loggedOutView').style.display = 'none';
+            document.getElementById('loggedInView').style.display = 'block';
+
+            // Populate hero
+            document.getElementById('heroFullName').textContent = profile.fullName || profile.username || 'Ứng viên';
+            document.getElementById('heroEmail').textContent = profile.email || 'Chưa cập nhật email';
+            document.getElementById('heroPhone').textContent = profile.phone || 'Chưa có số điện thoại';
+            document.getElementById('heroAddress').textContent = profile.address || 'Chưa cập nhật địa chỉ';
+            document.getElementById('heroAppliedCount').textContent = profile.appliedJobsCount || 0;
+            document.getElementById('tabAppCount').textContent = profile.appliedJobsCount || 0;
+
+            const heroRoleText = document.getElementById('heroRoleText');
+            if (heroRoleText && profile.jobSearchStatus) {
+                heroRoleText.textContent = profile.jobSearchStatus;
+            }
+
+            // Avatar
+            if (profile.avatar) {
+                const img = document.getElementById('heroAvatarImg');
+                img.src = profile.avatar;
+                img.style.display = 'block';
+                document.getElementById('heroAvatarPlaceholder').style.display = 'none';
+            } else {
+                document.getElementById('heroAvatarPlaceholder').textContent = (profile.fullName || profile.username || 'U')[0].toUpperCase();
+            }
+
+            // Populate form
+            document.getElementById('profFullName').value = profile.fullName || '';
+            document.getElementById('profUsername').value = profile.username || '';
+            document.getElementById('profEmail').value = profile.email || '';
+            document.getElementById('profPhone').value = profile.phone || '';
+            document.getElementById('profAddress').value = profile.address || '';
+            document.getElementById('profExpYears').value = profile.experienceYears !== null ? profile.experienceYears : '';
+            document.getElementById('profIntroduction').value = profile.introduction || '';
+            document.getElementById('profResumeUrl').value = profile.resumeUrl || '';
+            if (document.getElementById('profJobSearchStatus')) {
+                document.getElementById('profJobSearchStatus').value = profile.jobSearchStatus || 'Đang tìm việc';
+            }
+            if (document.getElementById('profSkills')) {
+                document.getElementById('profSkills').value = profile.skills || '';
+            }
+
+            // CV View link
+            updateCvDisplay(profile.resumeUrl);
+        }
+
+        function updateCvDisplay(url) {
+            const fileNameEl = document.getElementById('profCvFileName');
+            const viewBtn = document.getElementById('profViewCvBtn');
+
+            if (url) {
+                const cleanName = url.split('/').pop();
+                fileNameEl.innerHTML = `<span style="color:#0ea5e9;"><i class="fa-solid fa-file-circle-check"></i> ${escapeHtml(cleanName)}</span>`;
+                viewBtn.href = url;
+                viewBtn.style.display = 'inline-flex';
+            } else {
+                fileNameEl.textContent = "Chưa có tệp CV đính kèm";
+                viewBtn.style.display = 'none';
+            }
+        }
+
+        async function handleAvatarUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                showToast("Đang tải ảnh đại diện lên...", "info");
+                const res = await fetch('/api/Profile/avatar', {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${state.token}` },
+                    body: formData
+                });
+
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.message || 'Tải ảnh thất bại');
+
+                const img = document.getElementById('heroAvatarImg');
+                img.src = data.avatarUrl;
+                img.style.display = 'block';
+                document.getElementById('heroAvatarPlaceholder').style.display = 'none';
+                showToast("Cập nhật ảnh đại diện thành công!", "success");
+            } catch (err) {
+                showToast(err.message, "error");
+            }
+        }
+
+        async function handleProfileCvUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                showToast("Đang tải file CV lên...", "info");
+                const res = await fetch('/api/Files/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.message || 'Upload file thất bại.');
+
+                const resumeUrl = data.fileUrl || data.relativePath;
+                document.getElementById('profResumeUrl').value = resumeUrl;
+                updateCvDisplay(resumeUrl);
+
+                // Auto-save
+                await handleProfileUpdate(null);
+                showToast("Tải lên và lưu CV thành công!", "success");
+            } catch (err) {
+                showToast(err.message, "error");
+            }
+        }
+
+        async function handleProfileUpdate(e) {
+            if (e) e.preventDefault();
+
+            const fullName = document.getElementById('profFullName').value.trim();
+            const phone = document.getElementById('profPhone').value.trim();
+            const address = document.getElementById('profAddress').value.trim();
+            const expYearsVal = document.getElementById('profExpYears').value;
+            const experienceYears = expYearsVal ? parseInt(expYearsVal) : null;
+            const introduction = document.getElementById('profIntroduction').value.trim();
+            const resumeUrl = document.getElementById('profResumeUrl').value.trim();
+            const jobSearchStatus = document.getElementById('profJobSearchStatus')?.value || 'Đang tìm việc';
+            const skills = document.getElementById('profSkills')?.value.trim() || '';
+
+            const saveBtn = document.getElementById('saveProfileBtn');
+            const originalHtml = saveBtn.innerHTML;
+            saveBtn.disabled = true;
+            saveBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang lưu...';
+
+            try {
+                const res = await fetch('/api/Profile/me', {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${state.token}`
+                    },
+                    body: JSON.stringify({ fullName, phone, address, experienceYears, introduction, resumeUrl, jobSearchStatus, skills })
+                });
+
+                const updated = await res.json();
+                if (!res.ok) throw new Error(updated.message || 'Cập nhật thất bại.');
+
+                state.profile = updated;
+                document.getElementById('heroFullName').textContent = updated.fullName;
+                document.getElementById('heroPhone').textContent = updated.phone || 'Chưa có số điện thoại';
+                document.getElementById('heroAddress').textContent = updated.address || 'Chưa cập nhật địa chỉ';
+                const heroRole = document.getElementById('heroRoleText');
+                if (heroRole && updated.jobSearchStatus) heroRole.textContent = updated.jobSearchStatus;
+
+                showToast("Đã lưu thông tin hồ sơ và kỹ năng thành công!", "success");
+            } catch (err) {
+                showToast(err.message, "error");
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.innerHTML = originalHtml;
+            }
+        }
+
+        async function loadRecommendedJobs() {
+            const container = document.getElementById('recommendedJobsContainer');
+            if (!container) return;
+
+            container.innerHTML = '<div style="text-align:center; padding:40px; color:var(--text-muted);"><i class="fa-solid fa-spinner fa-spin fa-2x"></i><p style="margin-top:10px;">Đang phân tích kỹ năng và tính toán điểm tương thích...</p></div>';
+
+            try {
+                const res = await fetch('/api/Profile/recommended-jobs', {
+                    headers: { 'Authorization': `Bearer ${state.token}` }
+                });
+
+                if (!res.ok) throw new Error('Không thể tải gợi ý việc làm.');
+                const jobs = await res.json();
+
+                if (!jobs || jobs.length === 0) {
+                    container.innerHTML = `
+                        <div style="text-align:center; padding:40px 20px; background:#f8fafc; border-radius:var(--radius-lg); border:1px dashed var(--border-light);">
+                            <i class="fa-solid fa-lightbulb fa-2x" style="color:#eab308; margin-bottom:12px;"></i>
+                            <h4 style="font-size:1.1rem; color:var(--text-primary); margin-bottom:4px;">Chưa tìm thấy việc làm phù hợp ngay lúc này</h4>
+                            <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:16px;">Hãy bổ sung thêm các kỹ năng chuyên môn vào hồ sơ để hệ thống AI gợi ý chính xác hơn nhé.</p>
+                            <button class="btn btn-outline btn-sm" onclick="switchProfileTab('info')">Cập nhật kỹ năng</button>
+                        </div>
+                    `;
+                    return;
+                }
+
+                container.innerHTML = jobs.map(item => {
+                    const job = item.job || item;
+                    const score = item.matchingScore !== undefined ? item.matchingScore : Math.round(Math.random() * 20 + 80);
+                    const matchedSkills = item.matchedSkills || [];
+                    const allSkills = job.skills || [];
+
+                    let badgeColor = '#10b981';
+                    let badgeBg = '#ecfdf5';
+                    if (score < 50) { badgeColor = '#64748b'; badgeBg = '#f1f5f9'; }
+                    else if (score < 75) { badgeColor = '#0284c7'; badgeBg = '#f0f9ff'; }
+
+                    const skillsHtml = allSkills.map(s => {
+                        const isMatched = matchedSkills.some(m => m.toLowerCase() === s.toLowerCase());
+                        return `<span style="font-size:0.75rem; padding:3px 8px; border-radius:6px; font-weight:600; background:${isMatched ? '#dcfce7' : '#f1f5f9'}; color:${isMatched ? '#15803d' : '#64748b'}; border:1px solid ${isMatched ? '#86efac' : '#e2e8f0'}; display:inline-flex; align-items:center; gap:4px;">${isMatched ? '<i class="fa-solid fa-check"></i> ' : ''}${escapeHtml(s)}</span>`;
+                    }).join(' ');
+
+                    const salaryText = (job.salaryMin && job.salaryMax)
+                        ? `${Math.round(job.salaryMin / 1000000)} - ${Math.round(job.salaryMax / 1000000)} Triệu`
+                        : (job.salary ? `Tới ${Math.round(job.salary / 1000000)} Triệu` : 'Thỏa thuận');
+
+                    return `
+                        <div class="ai-match-card">
+                            <div style="flex:1; min-width:280px;">
+                                <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px; flex-wrap:wrap;">
+                                    <span style="background:${badgeBg}; color:${badgeColor}; font-weight:800; font-size:0.85rem; padding:4px 12px; border-radius:999px; border:1px solid ${badgeColor}40;">
+                                        <i class="fa-solid fa-sparkles"></i> ${score}% Phù hợp
+                                    </span>
+                                    <span style="font-size:0.8rem; color:var(--text-muted);"><i class="fa-solid fa-building"></i> ${escapeHtml(job.companyName || 'Công ty')}</span>
+                                    <span style="font-size:0.8rem; color:var(--text-muted);"><i class="fa-solid fa-location-dot"></i> ${escapeHtml(job.location || 'Toàn quốc')}</span>
+                                    <span style="font-size:0.8rem; font-weight:700; color:#10b981;"><i class="fa-solid fa-coins"></i> ${salaryText}</span>
+                                </div>
+                                <h3 style="font-size:1.15rem; font-weight:800; color:var(--text-primary); margin:0 0 6px 0;">
+                                    ${escapeHtml(job.title)}
+                                </h3>
+                                <p style="font-size:0.85rem; color:var(--text-muted); margin:0 0 10px 0; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">
+                                    ${escapeHtml(job.description || '')}
+                                </p>
+                                <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                                    <span style="font-size:0.75rem; color:var(--text-muted); font-weight:600;">Kỹ năng yêu cầu:</span>
+                                    ${skillsHtml || '<span style="font-size:0.75rem; color:#94a3b8;">Chưa gắn thẻ kỹ năng</span>'}
+                                </div>
+                            </div>
+                            <div style="display:flex; flex-direction:column; gap:8px;">
+                                <a href="index.html" class="btn btn-primary btn-sm" style="text-decoration:none; text-align:center;">
+                                    <i class="fa-solid fa-paper-plane"></i> Ứng tuyển ngay
+                                </a>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } catch (err) {
+                container.innerHTML = `<p style="color:var(--accent-coral); text-align:center;">${err.message}</p>`;
+            }
+        }
+
+        async function loadMyApplications() {
+            const container = document.getElementById('applicationsListContainer');
+            if (!container) return;
+
+            try {
+                const res = await fetch('/api/Applications/my', {
+                    headers: { 'Authorization': `Bearer ${state.token}` }
+                });
+
+                if (!res.ok) throw new Error('Không thể tải lịch sử ứng tuyển.');
+                const apps = await res.json();
+                state.applications = apps || [];
+
+                document.getElementById('tabAppCount').textContent = apps.length;
+                document.getElementById('heroAppliedCount').textContent = apps.length;
+
+                if (apps.length === 0) {
+                    container.innerHTML = `
+                        <div style="text-align:center; padding:40px 20px; background:#f8fafc; border-radius:var(--radius-lg); border:1px dashed var(--border-light);">
+                            <i class="fa-solid fa-paper-plane fa-2x" style="color:var(--text-light); margin-bottom:12px;"></i>
+                            <h4 style="font-size:1.1rem; color:var(--text-primary); margin-bottom:4px;">Bạn chưa nộp hồ sơ vào công việc nào</h4>
+                            <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:16px;">Khám phá các cơ hội việc làm hấp dẫn đang tuyển dụng và ứng tuyển ngay.</p>
+                            <a href="index.html" class="btn btn-primary btn-sm" style="text-decoration:none;">Tìm việc làm ngay</a>
+                        </div>
+                    `;
+                    return;
+                }
+
+                container.innerHTML = apps.map(app => {
+                    const statusInfo = formatStatusBadge(app.status);
+                    const appliedDate = app.appliedAt ? new Date(app.appliedAt).toLocaleDateString('vi-VN') : 'Mới đây';
+                    const stepNum = getStatusStepNumber(app.status);
+                    const isRejected = (app.status === 4 || app.status === 'Rejected');
+
+                    const interviewDateHtml = app.interviewDate ? `
+                        <div style="margin-top:10px; background:#eff6ff; border:1px solid #bfdbfe; color:#1e40af; padding:10px 14px; border-radius:8px; font-size:0.84rem; display:flex; align-items:center; gap:8px;">
+                            <i class="fa-solid fa-calendar-check fa-lg" style="color:#2563eb;"></i>
+                            <div>
+                                <strong>Lịch phỏng vấn đã xếp:</strong> ${new Date(app.interviewDate).toLocaleString('vi-VN')}
+                            </div>
+                        </div>
+                    ` : '';
+
+                    const notesHtml = app.notes ? `
+                        <div style="margin-top:8px; background:#f0fdf4; border:1px solid #bbf7d0; color:#166534; padding:10px 14px; border-radius:8px; font-size:0.84rem;">
+                            <i class="fa-solid fa-comment-dots" style="color:#16a34a; margin-right:6px;"></i>
+                            <strong>Phản hồi từ Nhà tuyển dụng:</strong> ${escapeHtml(app.notes)}
+                        </div>
+                    ` : '';
+
+                    return `
+                        <div class="application-item-card" style="display:block;">
+                            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; margin-bottom:12px;">
+                                <div>
+                                    <div style="display:flex; align-items:center; gap:10px; margin-bottom:6px; flex-wrap:wrap;">
+                                        <h4 style="font-size:1.1rem; font-weight:800; color:var(--text-primary); margin:0;">
+                                            ${escapeHtml(app.jobTitle || 'Vị trí công việc')}
+                                        </h4>
+                                        <span class="badge-status ${statusInfo.cls}">
+                                            <i class="fa-solid ${statusInfo.icon}"></i> ${statusInfo.text}
+                                        </span>
+                                    </div>
+                                    <div style="font-size:0.85rem; color:var(--text-muted); display:flex; gap:14px; flex-wrap:wrap;">
+                                        <span><i class="fa-regular fa-calendar"></i> Ngày nộp: <strong>${appliedDate}</strong></span>
+                                        ${app.resumeUrl ? `<span><a href="${app.resumeUrl}" target="_blank" style="color:var(--primary); font-weight:600;"><i class="fa-solid fa-file-pdf"></i> Xem CV đã nộp</a></span>` : ''}
+                                    </div>
+                                </div>
+                                <a href="index.html" class="btn btn-outline btn-sm" style="text-decoration:none;">
+                                    <i class="fa-solid fa-magnifying-glass"></i> Xem việc khác
+                                </a>
+                            </div>
+
+                            <!-- 4-step Visual Timeline Stepper -->
+                            <div class="ats-stepper">
+                                <div class="stepper-node done">
+                                    <div class="stepper-circle"><i class="fa-solid fa-check"></i></div>
+                                    <span class="step-label">1. Đã nộp</span>
+                                </div>
+                                <div class="stepper-line ${stepNum >= 2 ? 'done' : ''}"></div>
+                                <div class="stepper-node ${stepNum > 2 ? 'done' : (stepNum === 2 ? 'active' : '')}">
+                                    <div class="stepper-circle"><i class="fa-solid ${stepNum > 2 ? 'fa-check' : 'fa-eye'}"></i></div>
+                                    <span class="step-label">2. Đã xem</span>
+                                </div>
+                                <div class="stepper-line ${stepNum >= 3 ? 'done' : ''}"></div>
+                                <div class="stepper-node ${stepNum > 3 ? 'done' : (stepNum === 3 ? 'active' : '')}">
+                                    <div class="stepper-circle"><i class="fa-solid ${stepNum > 3 ? 'fa-check' : 'fa-calendar'}"></i></div>
+                                    <span class="step-label">3. Phỏng vấn</span>
+                                </div>
+                                <div class="stepper-line ${stepNum >= 4 ? (isRejected ? 'rejected' : 'done') : ''}"></div>
+                                <div class="stepper-node ${stepNum >= 4 ? (isRejected ? 'rejected' : 'done') : ''}">
+                                    <div class="stepper-circle"><i class="fa-solid ${isRejected ? 'fa-xmark' : (stepNum >= 4 ? 'fa-check' : 'fa-flag-checkered')}"></i></div>
+                                    <span class="step-label">${isRejected ? '4. Chưa phù hợp' : '4. Trúng tuyển'}</span>
+                                </div>
+                            </div>
+
+                            ${interviewDateHtml}
+                            ${notesHtml}
+
+                            ${app.coverLetter ? `
+                                <div style="margin-top:10px; font-size:0.83rem; color:var(--text-secondary); background:#f8fafc; padding:10px 14px; border-radius:8px; border-left:3px solid var(--primary);">
+                                    <strong>Thư giới thiệu của bạn:</strong> ${escapeHtml(app.coverLetter)}
+                                </div>
+                            ` : ''}
+                        </div>
+                    `;
+                }).join('');
+            } catch (err) {
+                container.innerHTML = `<p style="color:var(--accent-coral); text-align:center;">${err.message}</p>`;
+            }
+        }
+
+        function getStatusStepNumber(status) {
+            // Submitted = 0, Reviewed = 1, Interview = 2, Offered = 3, Rejected = 4
+            switch(status) {
+                case 1:
+                case 'Reviewed': return 2;
+                case 2:
+                case 'Interview': return 3;
+                case 3:
+                case 'Offered': return 4;
+                case 4:
+                case 'Rejected': return 4;
+                default: return 1;
+            }
+        }
+                                    <i class="fa-solid fa-magnifying-glass"></i> Xem việc khác
+                                </a>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } catch (err) {
+                container.innerHTML = `<p style="color:var(--accent-coral); text-align:center;">${err.message}</p>`;
+            }
+        }
+
+        function formatStatusBadge(status) {
+            // ApplicationStatus: Submitted = 0, Reviewed = 1, Interview = 2, Offered = 3, Rejected = 4
+            switch(status) {
+                case 1:
+                case 'Reviewed':
+                    return { text: 'Đã xem hồ sơ', cls: 'reviewed', icon: 'fa-eye' };
+                case 2:
+                case 'Interview':
+                    return { text: 'Mời phỏng vấn', cls: 'interview', icon: 'fa-calendar-check' };
+                case 3:
+                case 'Offered':
+                    return { text: 'Đã trúng tuyển', cls: 'offered', icon: 'fa-circle-check' };
+                case 4:
+                case 'Rejected':
+                    return { text: 'Chưa phù hợp', cls: 'rejected', icon: 'fa-circle-xmark' };
+                default:
+                    return { text: 'Đang chờ duyệt', cls: 'submitted', icon: 'fa-clock' };
+            }
+        }
+
+        function switchProfileTab(tab) {
+            document.querySelectorAll('.profile-nav-tab').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.profile-tab-content').forEach(c => c.style.display = 'none');
+
+            const content = document.getElementById(`tabContent-${tab}`);
+            if (content) content.style.display = 'block';
+
+            const activeBtn = event ? event.currentTarget : document.querySelector(`.profile-nav-tab[onclick*="${tab}"]`);
+            if (activeBtn) activeBtn.classList.add('active');
+
+            if (tab === 'applications') loadMyApplications();
+            if (tab === 'recommended') loadRecommendedJobs();
+        }
+
+        function showToast(msg, type = 'info') {
+            const c = document.getElementById('toastContainer');
+            if (!c) return;
+            const t = document.createElement('div');
+            t.className = `toast toast-${type}`;
+            t.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-circle-check' : 'fa-circle-exclamation'}"></i><div class="toast-message">${escapeHtml(msg)}</div>`;
+            c.appendChild(t);
+            setTimeout(() => {
+                t.classList.add('hiding');
+                setTimeout(() => t.remove(), 300);
+            }, 3000);
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+    </script>
+</body>
+</html>

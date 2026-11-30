@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đăng nhập & Điều hướng Phân quyền - CareerVibe</title>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Main Style -->
+    <link rel="stylesheet" href="css/style.css?v=3.2">
+    <style>
+        body {
+            min-height: 100vh;
+            background: radial-gradient(circle at 10% 20%, rgba(79, 70, 229, 0.08) 0%, transparent 40%),
+                        radial-gradient(circle at 90% 80%, rgba(124, 58, 237, 0.08) 0%, transparent 40%),
+                        #f8fafc;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 40px 20px;
+        }
+
+        .auth-container {
+            width: 100%;
+            max-width: 480px;
+            background: #ffffff;
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-xl);
+            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.08), 0 0 1px 1px rgba(0, 0, 0, 0.02);
+            overflow: hidden;
+            animation: fadeInDown 0.35s ease-out;
+        }
+
+        .auth-header {
+            padding: 32px 32px 20px 32px;
+            text-align: center;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .auth-brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            text-decoration: none;
+            margin-bottom: 12px;
+        }
+
+        .auth-brand .brand-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            border-radius: var(--radius-md);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+
+        .auth-title {
+            font-size: 1.35rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            letter-spacing: -0.3px;
+        }
+
+        .auth-subtitle {
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        .auth-body {
+            padding: 24px 32px 32px 32px;
+        }
+
+        /* Role Redirect Guide Box */
+        .role-guide-box {
+            background: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            border-radius: var(--radius-md);
+            padding: 12px 14px;
+            margin-bottom: 20px;
+            font-size: 0.8rem;
+            color: #334155;
+        }
+
+        .role-guide-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 4px 0;
+        }
+
+        .role-guide-item span {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 600;
+        }
+
+        .role-guide-tag {
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: #fff;
+            border: 1px solid #cbd5e1;
+            color: var(--text-secondary);
+        }
+
+        /* 1-Click Demo Accounts */
+        .demo-accounts-section {
+            margin-bottom: 22px;
+        }
+
+        .demo-accounts-title {
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .demo-btn-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .btn-demo-role {
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 8px 6px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s ease;
+        }
+
+        .btn-demo-role:hover {
+            border-color: var(--primary);
+            background: #eef2ff;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 10px rgba(79, 70, 229, 0.12);
+        }
+
+        .btn-demo-role.admin:hover {
+            border-color: #7c3aed;
+            background: #f5f3ff;
+        }
+
+        .btn-demo-role.recruiter:hover {
+            border-color: #0891b2;
+            background: #ecfeff;
+        }
+
+        .btn-demo-role .demo-role-name {
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            display: block;
+        }
+
+        .btn-demo-role .demo-role-target {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+            display: block;
+        }
+
+        /* Form Controls */
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+
+        .input-icon-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-icon-wrap i.prefix-icon {
+            position: absolute;
+            left: 14px;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            pointer-events: none;
+        }
+
+        .input-icon-wrap input, .input-icon-wrap select {
+            width: 100%;
+            padding: 11px 14px 11px 40px;
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-md);
+            font-size: 0.92rem;
+            color: var(--text-primary);
+            background: var(--bg-surface);
+            transition: var(--transition);
+        }
+
+        .input-icon-wrap input:focus, .input-icon-wrap select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-glow);
+        }
+
+        .toggle-password-btn {
+            position: absolute;
+            right: 12px;
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 4px;
+        }
+
+        .toggle-password-btn:hover {
+            color: var(--text-primary);
+        }
+
+        .auth-tab-nav {
+            display: flex;
+            background: var(--bg-surface-alt);
+            padding: 4px;
+            border-radius: var(--radius-md);
+            margin-bottom: 20px;
+        }
+
+        .auth-tab-item {
+            flex: 1;
+            padding: 8px 12px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            border: none;
+            background: transparent;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .auth-tab-item.active {
+            background: #fff;
+            color: var(--primary);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .error-banner {
+            display: none;
+            background: #fff1f2;
+            border: 1px solid #fecdd3;
+            color: #e11d48;
+            padding: 10px 14px;
+            border-radius: var(--radius-md);
+            font-size: 0.85rem;
+            font-weight: 500;
+            margin-bottom: 16px;
+        }
+
+        .active-session-box {
+            display: none;
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-radius: var(--radius-md);
+            padding: 16px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .active-session-title {
+            font-weight: 700;
+            color: #166534;
+            font-size: 0.95rem;
+            margin-bottom: 4px;
+        }
+
+        .active-session-desc {
+            font-size: 0.82rem;
+            color: #15803d;
+            margin-bottom: 12px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="auth-container">
+        <!-- Header -->
+        <div class="auth-header">
+            <a href="index.html" class="auth-brand" title="Quay lại trang chủ">
+                <div class="brand-icon">
+                    <i class="fa-solid fa-bolt-lightning"></i>
+                </div>
+                <span>CareerVibe</span>
+                <span class="brand-badge">PRO</span>
+            </a>
+            <h1 class="auth-title">Đăng Nhập Hệ Thống</h1>
+            <p class="auth-subtitle">Tự động chuyển đúng trang theo vai trò tài khoản</p>
+        </div>
+
+        <div class="auth-body">
+            <!-- Active Session Notice (if user is already logged in) -->
+            <div id="activeSessionBox" class="active-session-box">
+                <div class="active-session-title">
+                    <i class="fa-solid fa-circle-check"></i> Đang đăng nhập: <span id="currentLoggedUser"></span>
+                </div>
+                <div class="active-session-desc">
+                    Vai trò hiện tại: <strong id="currentLoggedRole"></strong>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <button type="button" class="btn btn-primary btn-sm" style="flex:1;" onclick="goToCurrentRolePage()">
+                        <i class="fa-solid fa-arrow-right-to-bracket"></i> Vào trang của bạn
+                    </button>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="logoutCurrentSession()" style="color:#e11d48; border-color:#fecdd3;">
+                        Đăng xuất
+                    </button>
+                </div>
+            </div>
+
+            <!-- Role Routing Information -->
+            <div class="role-guide-box">
+                <div style="font-weight: 700; margin-bottom: 6px; color: var(--text-primary); display: flex; align-items:center; gap: 6px;">
+                    <i class="fa-solid fa-route" style="color:var(--primary);"></i> Quy tắc điều hướng tài khoản:
+                </div>
+                <div class="role-guide-item">
+                    <span><i class="fa-solid fa-shield-halved" style="color:#7c3aed;"></i> Quản trị viên (Admin)</span>
+                    <span class="role-guide-tag">👉 admin.html</span>
+                </div>
+                <div class="role-guide-item">
+                    <span><i class="fa-solid fa-building" style="color:#0891b2;"></i> Nhà tuyển dụng</span>
+                    <span class="role-guide-tag">👉 recruiter.html</span>
+                </div>
+                <div class="role-guide-item">
+                    <span><i class="fa-solid fa-user" style="color:#10b981;"></i> Ứng viên (Candidate)</span>
+                    <span class="role-guide-tag">👉 index.html</span>
+                </div>
+            </div>
+
+            <!-- 1-Click Demo Accounts -->
+            <div class="demo-accounts-section">
+                <div class="demo-accounts-title">
+                    <i class="fa-solid fa-wand-magic-sparkles" style="color:var(--primary);"></i> Thử nghiệm nhanh 1-Click:
+                </div>
+                <div class="demo-btn-grid">
+                    <button type="button" class="btn-demo-role admin" onclick="quickFillAndLogin('admin', 'Admin@123', 'admin.html')">
+                        <span class="demo-role-name">🛡️ Admin</span>
+                        <span class="demo-role-target">Nhảy admin.html</span>
+                    </button>
+                    <button type="button" class="btn-demo-role recruiter" onclick="quickFillAndLogin('FPT Software', '123456', 'recruiter.html')">
+                        <span class="demo-role-name">🏢 Tuyển dụng</span>
+                        <span class="demo-role-target">Nhảy recruiter.html</span>
+                    </button>
+                    <button type="button" class="btn-demo-role candidate" onclick="quickFillAndLogin('vankien', '123456', 'index.html')">
+                        <span class="demo-role-name">👤 Ứng viên</span>
+                        <span class="demo-role-target">Nhảy index.html</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tab switcher: Đăng nhập / Đăng ký -->
+            <div class="auth-tab-nav">
+                <button type="button" id="tabBtnLogin" class="auth-tab-item active" onclick="switchTab('login')">
+                    <i class="fa-solid fa-right-to-bracket"></i> Đăng nhập
+                </button>
+                <button type="button" id="tabBtnRegister" class="auth-tab-item" onclick="switchTab('register')">
+                    <i class="fa-solid fa-user-plus"></i> Đăng ký mới
+                </button>
+            </div>
+
+            <!-- Error Banner -->
+            <div id="authErrorBanner" class="error-banner"></div>
+
+            <!-- Form Đăng nhập -->
+            <form id="pageLoginForm" onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label class="form-label">Tên đăng nhập hoặc Email</label>
+                    <div class="input-icon-wrap">
+                        <i class="fa-solid fa-user prefix-icon"></i>
+                        <input type="text" id="inputUsername" required placeholder="admin / fpt_recruiter / email..." autocomplete="username">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Mật khẩu</label>
+                    <div class="input-icon-wrap">
+                        <i class="fa-solid fa-lock prefix-icon"></i>
+                        <input type="password" id="inputPassword" required placeholder="Nhập mật khẩu..." autocomplete="current-password">
+                        <button type="button" class="toggle-password-btn" onclick="togglePasswordVisibility('inputPassword', this)">
+                            <i class="fa-regular fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" id="submitLoginBtn" class="btn btn-primary btn-lg" style="width: 100%; margin-top: 8px;">
+                    <i class="fa-solid fa-right-to-bracket"></i> Đăng nhập ngay
+                </button>
+            </form>
+
+            <!-- Form Đăng ký mới -->
+            <form id="pageRegisterForm" onsubmit="handleRegister(event)" style="display: none;">
+                <div class="form-group">
+                    <label class="form-label">Tên tài khoản</label>
+                    <div class="input-icon-wrap">
+                        <i class="fa-solid fa-user prefix-icon"></i>
+                        <input type="text" id="regUsername" required placeholder="Ví dụ: myusername">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Email liên hệ</label>
+                    <div class="input-icon-wrap">
+                        <i class="fa-solid fa-envelope prefix-icon"></i>
+                        <input type="email" id="regEmail" required placeholder="name@example.com">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Mật khẩu</label>
+                    <div class="input-icon-wrap">
+                        <i class="fa-solid fa-lock prefix-icon"></i>
+                        <input type="password" id="regPassword" required placeholder="Tối thiểu 6 ký tự">
+                        <button type="button" class="toggle-password-btn" onclick="togglePasswordVisibility('regPassword', this)">
+                            <i class="fa-regular fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Vai trò tài khoản</label>
+                    <div class="input-icon-wrap">
+                        <i class="fa-solid fa-briefcase prefix-icon"></i>
+                        <select id="regRole" required>
+                            <option value="Candidate">Ứng viên tìm việc (Nhảy vào index.html)</option>
+                            <option value="Recruiter">Nhà tuyển dụng (Nhảy vào recruiter.html)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button type="submit" id="submitRegBtn" class="btn btn-primary btn-lg" style="width: 100%; margin-top: 8px;">
+                    <i class="fa-solid fa-user-plus"></i> Hoàn tất đăng ký & Đăng nhập
+                </button>
+            </form>
+
+            <div style="margin-top: 24px; text-align: center;">
+                <a href="index.html" style="color: var(--text-muted); font-size: 0.85rem; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; font-weight: 500;">
+                    <i class="fa-solid fa-arrow-left"></i> Quay lại Trang chủ CareerVibe
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications Container -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script>
+        // Check current auth status on load
+        document.addEventListener('DOMContentLoaded', () => {
+            // Check query param ?tab=register
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('tab') === 'register') {
+                switchTab('register');
+            }
+
+            checkExistingSession();
+        });
+
+        function checkExistingSession() {
+            try {
+                const token = localStorage.getItem('careervibe_token');
+                const userJson = localStorage.getItem('careervibe_user');
+                if (token && userJson) {
+                    const user = JSON.parse(userJson);
+                    const box = document.getElementById('activeSessionBox');
+                    const nameEl = document.getElementById('currentLoggedUser');
+                    const roleEl = document.getElementById('currentLoggedRole');
+                    if (box && nameEl && roleEl) {
+                        nameEl.textContent = user.username || user.email;
+                        roleEl.textContent = user.role;
+                        box.style.display = 'block';
+                    }
+                }
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function switchTab(tab) {
+            const loginForm = document.getElementById('pageLoginForm');
+            const regForm = document.getElementById('pageRegisterForm');
+            const btnLogin = document.getElementById('tabBtnLogin');
+            const btnReg = document.getElementById('tabBtnRegister');
+            const errorBox = document.getElementById('authErrorBanner');
+            if (errorBox) errorBox.style.display = 'none';
+
+            if (tab === 'login') {
+                loginForm.style.display = 'block';
+                regForm.style.display = 'none';
+                btnLogin.classList.add('active');
+                btnReg.classList.remove('active');
+            } else {
+                loginForm.style.display = 'none';
+                regForm.style.display = 'block';
+                btnLogin.classList.remove('active');
+                btnReg.classList.add('active');
+            }
+        }
+
+        function togglePasswordVisibility(inputId, btn) {
+            const input = document.getElementById(inputId);
+            const icon = btn.querySelector('i');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        }
+
+        // Core Redirect Logic based on User Role
+        function redirectByRole(role, username) {
+            const urlParams = new URLSearchParams(window.location.search);
+            const redirectTarget = urlParams.get('redirect');
+
+            const r = (role || '').toLowerCase();
+            if (r === 'admin') {
+                showToast(`Chào mừng Quản trị viên ${username}! Đang chuyển hướng vào Trang Quản trị...`, 'success');
+                setTimeout(() => {
+                    window.location.href = 'admin.html';
+                }, 700);
+            } else if (r === 'recruiter' || r === 'employer') {
+                showToast(`Chào mừng Nhà tuyển dụng ${username}! Đang chuyển hướng vào Kênh Tuyển dụng...`, 'success');
+                setTimeout(() => {
+                    window.location.href = 'recruiter.html';
+                }, 700);
+            } else {
+                showToast(`Chào mừng Ứng viên ${username}!`, 'success');
+                setTimeout(() => {
+                    window.location.href = redirectTarget || 'index.html';
+                }, 700);
+            }
+        }
+
+        function goToCurrentRolePage() {
+            try {
+                const userJson = localStorage.getItem('careervibe_user');
+                if (userJson) {
+                    const user = JSON.parse(userJson);
+                    redirectByRole(user.role, user.username);
+                }
+            } catch (e) {
+                window.location.href = 'index.html';
+            }
+        }
+
+        function logoutCurrentSession() {
+            localStorage.removeItem('careervibe_token');
+            localStorage.removeItem('careervibe_user');
+            const box = document.getElementById('activeSessionBox');
+            if (box) box.style.display = 'none';
+            showToast("Đã đăng xuất tài khoản", 'success');
+        }
+
+        // Quick 1-Click Auto Fill and Submit
+        async function quickFillAndLogin(username, password) {
+            switchTab('login');
+            document.getElementById('inputUsername').value = username;
+            document.getElementById('inputPassword').value = password;
+            await handleLogin(null);
+        }
+
+        // Login Handler
+        async function handleLogin(e) {
+            if (e) e.preventDefault();
+            const username = document.getElementById('inputUsername').value.trim();
+            const password = document.getElementById('inputPassword').value;
+            const submitBtn = document.getElementById('submitLoginBtn');
+            const errorBox = document.getElementById('authErrorBanner');
+
+            if (errorBox) errorBox.style.display = 'none';
+            const originalBtnHtml = submitBtn.innerHTML;
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang xác thực...';
+
+            try {
+                const res = await fetch('/api/Users/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ usernameOrEmail: username, password: password })
+                });
+
+                const data = await res.json();
+                if (!res.ok) {
+                    throw new Error(data.message || data.detail || 'Tên đăng nhập hoặc mật khẩu không đúng.');
+                }
+
+                // Lưu auth vào localStorage
+                localStorage.setItem('careervibe_token', data.accessToken);
+                localStorage.setItem('careervibe_user', JSON.stringify(data.user));
+
+                // Điều hướng theo vai trò tài khoản
+                redirectByRole(data.user.role, data.user.username);
+            } catch (err) {
+                if (errorBox) {
+                    errorBox.textContent = err.message;
+                    errorBox.style.display = 'block';
+                }
+                showToast(err.message, 'error');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalBtnHtml;
+            }
+        }
+
+        // Register Handler
+        async function handleRegister(e) {
+            if (e) e.preventDefault();
+            const username = document.getElementById('regUsername').value.trim();
+            const email = document.getElementById('regEmail').value.trim();
+            const password = document.getElementById('regPassword').value;
+            const role = document.getElementById('regRole').value;
+            const submitBtn = document.getElementById('submitRegBtn');
+            const errorBox = document.getElementById('authErrorBanner');
+
+            if (errorBox) errorBox.style.display = 'none';
+            const originalBtnHtml = submitBtn.innerHTML;
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang tạo tài khoản...';
+
+            try {
+                // 1. Gọi API đăng ký
+                const regRes = await fetch('/api/Users/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, email, password, role })
+                });
+
+                const regData = await regRes.json();
+                if (!regRes.ok) {
+                    throw new Error(regData.message || regData.detail || 'Đăng ký tài khoản thất bại.');
+                }
+
+                showToast("Đăng ký thành công! Đang tự động đăng nhập...", 'success');
+
+                // 2. Tự động đăng nhập luôn
+                const loginRes = await fetch('/api/Users/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ usernameOrEmail: username, password })
+                });
+
+                const loginData = await loginRes.json();
+                if (!loginRes.ok) {
+                    throw new Error(loginData.message || 'Tự động đăng nhập thất bại. Vui lòng đăng nhập lại.');
+                }
+
+                localStorage.setItem('careervibe_token', loginData.accessToken);
+                localStorage.setItem('careervibe_user', JSON.stringify(loginData.user));
+
+                // Chuyển hướng theo vai trò đã đăng ký
+                redirectByRole(loginData.user.role, loginData.user.username);
+            } catch (err) {
+                if (errorBox) {
+                    errorBox.textContent = err.message;
+                    errorBox.style.display = 'block';
+                }
+                showToast(err.message, 'error');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalBtnHtml;
+            }
+        }
+
+        // Toast Helper
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            
+            const icons = {
+                success: 'fa-circle-check',
+                error: 'fa-circle-xmark',
+                warning: 'fa-triangle-exclamation',
+                info: 'fa-circle-info'
+            };
+            const icon = icons[type] || icons.info;
+
+            toast.innerHTML = `
+                <i class="fa-solid ${icon}"></i>
+                <div class="toast-message">${escapeHtml(message)}</div>
+            `;
+
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.add('hiding');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
+</body>
+</html>
