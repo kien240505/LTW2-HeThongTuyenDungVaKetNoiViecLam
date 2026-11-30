@@ -16,6 +16,8 @@ public class ApplicationResponseDto
     public string? ResumeUrl { get; set; }
     public ApplicationStatus Status { get; set; }
     public string StatusName => Status.ToString();
+    public string? Notes { get; set; }
+    public DateTime? InterviewDate { get; set; }
     public DateTime AppliedAt { get; set; }
 }
 
@@ -40,5 +42,9 @@ public class ApplicationUpdateStatusDto
 {
     [Required]
     public ApplicationStatus Status { get; set; }
+
+    public string? Notes { get; set; }
+
+    public DateTime? InterviewDate { get; set; }
 }
 

@@ -42,6 +42,8 @@ public class ApplicationsController : ControllerBase
                 CoverLetter = a.CoverLetter,
                 ResumeUrl = a.ResumeUrl,
                 Status = a.Status,
+                Notes = a.Notes,
+                InterviewDate = a.InterviewDate,
                 AppliedAt = a.AppliedAt
             })
             .ToListAsync();
@@ -190,6 +192,8 @@ public class ApplicationsController : ControllerBase
                 CoverLetter = a.CoverLetter,
                 ResumeUrl = a.ResumeUrl,
                 Status = a.Status,
+                Notes = a.Notes,
+                InterviewDate = a.InterviewDate,
                 AppliedAt = a.AppliedAt
             })
             .ToListAsync();
@@ -236,6 +240,8 @@ public class ApplicationsController : ControllerBase
                 CoverLetter = a.CoverLetter,
                 ResumeUrl = a.ResumeUrl,
                 Status = a.Status,
+                Notes = a.Notes,
+                InterviewDate = a.InterviewDate,
                 AppliedAt = a.AppliedAt
             })
             .ToListAsync();
@@ -266,6 +272,8 @@ public class ApplicationsController : ControllerBase
                 CoverLetter = a.CoverLetter,
                 ResumeUrl = a.ResumeUrl,
                 Status = a.Status,
+                Notes = a.Notes,
+                InterviewDate = a.InterviewDate,
                 AppliedAt = a.AppliedAt
             })
             .ToListAsync();
@@ -286,9 +294,22 @@ public class ApplicationsController : ControllerBase
         }
 
         application.Status = request.Status;
+        if (request.Notes != null)
+        {
+            application.Notes = request.Notes.Trim();
+        }
+        if (request.InterviewDate != null)
+        {
+            application.InterviewDate = request.InterviewDate;
+        }
         await _db.SaveChangesAsync();
 
-        return Ok(new { message = "Đã cập nhật trạng thái ứng tuyển thành công.", status = application.Status.ToString() });
+        return Ok(new { 
+            message = "Đã cập nhật trạng thái ứng tuyển thành công.", 
+            status = application.Status.ToString(),
+            notes = application.Notes,
+            interviewDate = application.InterviewDate
+        });
     }
 
     /// <summary>

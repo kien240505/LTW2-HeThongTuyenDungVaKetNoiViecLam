@@ -28,5 +28,9 @@ public class Application
 
     public ApplicationStatus Status { get; set; } = ApplicationStatus.Submitted;
 
+    public string? Notes { get; set; }
+
+    public DateTime? InterviewDate { get; set; }
+
     public DateTime AppliedAt { get; set; } = DateTime.UtcNow;
 }
