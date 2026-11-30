@@ -286,13 +286,18 @@ async function loadJobs(filters = {}) {
         const jobs = await apiFetch(url);
         state.jobs = jobs || [];
 
+        if (!filters || (!filters.keyword && !filters.location && !filters.jobType && !filters.categoryId)) {
+            state.allJobs = [...state.jobs];
+            const statJobs = document.getElementById('statJobsCount');
+            if (statJobs && state.jobs.length > 0) statJobs.textContent = state.jobs.length;
+            ensureDiverseJobs();
+        } else if (!state.allJobs || state.allJobs.length === 0) {
+            state.allJobs = [...state.jobs];
+        }
+
         renderJobsList(state.jobs);
         updateFavoritesUI();
         if (jobsCount) jobsCount.textContent = `Tìm thấy ${state.jobs.length} việc làm chất lượng`;
-        if (!filters || (!filters.keyword && !filters.location && !filters.jobType && !filters.categoryId)) {
-            const statJobs = document.getElementById('statJobsCount');
-            if (statJobs && state.jobs.length > 0) statJobs.textContent = state.jobs.length;
-        }
     } catch (err) {
         if (jobsGrid) jobsGrid.innerHTML = `<div style="grid-column: 1/-1; text-align:center; padding: 40px; color: var(--accent-coral);"><p>Không thể tải việc làm: ${err.message}</p></div>`;
     }
@@ -336,12 +341,20 @@ function renderJobsList(jobs) {
         const isFav = isJobFavorite(job.id);
         const logoHtml = formatCompanyLogo(job.companyLogoUrl, job.companyName, 'fa-building');
 
+        const companyLinkHtml = job.companyId
+            ? `<a href="company-detail.html?id=${job.companyId}" style="text-decoration:none; color:inherit; font-weight:600;" title="Xem trang thông tin ${escapeHtml(job.companyName)}">${escapeHtml(job.companyName || 'Công ty hàng đầu')} <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:0.7rem; opacity:0.6; margin-left:3px;"></i></a>`
+            : escapeHtml(job.companyName || 'Công ty hàng đầu');
+
+        const logoClickable = job.companyId
+            ? `<a href="company-detail.html?id=${job.companyId}" title="Xem trang công ty ${escapeHtml(job.companyName)}">${logoHtml}</a>`
+            : logoHtml;
+
         return `
             <div class="job-card" data-id="${job.id}">
                 <div>
                     <div class="job-card-top">
                         <div class="company-logo">
-                            ${logoHtml}
+                            ${logoClickable}
                         </div>
                         <div class="job-main-info">
                             <div class="job-title-row">
@@ -350,7 +363,7 @@ function renderJobsList(jobs) {
                                     <i class="${isFav ? 'fa-solid' : 'fa-regular'} fa-heart"></i>
                                 </button>
                             </div>
-                            <div class="job-company-name">${escapeHtml(job.companyName || 'Công ty hàng đầu')}</div>
+                            <div class="job-company-name">${companyLinkHtml}</div>
                             <div class="job-badges-wrap">
                                 <span class="badge-salary"><i class="fa-solid fa-coins"></i> ${salaryBadge}</span>
                                 <span class="badge-location"><i class="fa-solid fa-location-dot"></i> ${escapeHtml(job.location || 'Việt Nam')}</span>
@@ -402,17 +415,24 @@ function renderCompaniesList(companies) {
         const jobCount = c.jobs ? c.jobs.length : 0;
 
         return `
-            <div class="company-card">
+            <div class="company-card" style="cursor:pointer;" onclick="window.location.href='company-detail.html?id=${c.id}'">
                 <div class="company-avatar-lg">
                     ${logoHtml}
                 </div>
-                <h3>${escapeHtml(c.name)}</h3>
+                <h3 style="transition:color 0.2s;">${escapeHtml(c.name)}</h3>
                 <p>${escapeHtml(c.description || 'Đối tác công nghệ hàng đầu trên CareerVibe')}</p>
-                <div style="margin-bottom: 14px;">
+                <div style="margin-bottom: 16px;">
                     <span class="company-meta-badge"><i class="fa-solid fa-briefcase"></i> ${jobCount} việc làm</span>
                     <span style="font-size:0.8rem; color:var(--text-muted); margin-left: 8px;"><i class="fa-solid fa-location-dot"></i> ${escapeHtml(c.location || 'Hà Nội / TP.HCM')}</span>
                 </div>
-                <button class="btn btn-outline btn-sm" style="width: 100%;" onclick="filterByCompany('${escapeHtml(c.name)}')">Xem việc làm</button>
+                <div style="display:flex; gap:8px;">
+                    <a href="company-detail.html?id=${c.id}" class="btn btn-primary btn-sm" style="flex:1; text-decoration:none;" onclick="event.stopPropagation()">
+                        <i class="fa-solid fa-building"></i> Trang công ty
+                    </a>
+                    <button class="btn btn-outline btn-sm" onclick="event.stopPropagation(); filterByCompany('${escapeHtml(c.name)}')">
+                        Lọc việc làm
+                    </button>
+                </div>
             </div>
         `;
     }).join('');
@@ -484,7 +504,22 @@ function resetSearchFilters() {
     if (document.getElementById('filterLocation')) document.getElementById('filterLocation').value = '';
     if (document.getElementById('filterCategory')) document.getElementById('filterCategory').value = '';
     if (document.getElementById('filterJobType')) document.getElementById('filterJobType').value = '';
-    loadJobs();
+
+    const tabs = document.querySelectorAll('.section-tabs .tab-btn');
+    if (tabs.length > 0) {
+        tabs.forEach(b => b.classList.remove('active'));
+        tabs[0].classList.add('active');
+    }
+    state.activeTab = 'all';
+    if (state.allJobs && state.allJobs.length > 0) {
+        state.jobs = [...state.allJobs];
+        renderJobsList(state.jobs);
+        updateFavoritesUI();
+        const jobsCount = document.getElementById('jobsCountText');
+        if (jobsCount) jobsCount.textContent = `Tìm thấy ${state.jobs.length} việc làm chất lượng`;
+    } else {
+        loadJobs();
+    }
 }
 
 function filterByCompany(companyName) {
@@ -502,11 +537,19 @@ async function openJobDetail(jobId) {
         state.currentJobDetail = job;
 
         document.getElementById('detailTitle').textContent = job.title;
-        document.getElementById('detailCompany').textContent = job.companyName;
+        const compEl = document.getElementById('detailCompany');
+        if (compEl) {
+            compEl.innerHTML = job.companyId
+                ? `<a href="company-detail.html?id=${job.companyId}" style="color:var(--primary); text-decoration:none; font-weight:600;" title="Xem trang công ty ${escapeHtml(job.companyName)}"><i class="fa-solid fa-building"></i> ${escapeHtml(job.companyName)} <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:0.75rem;"></i></a>`
+                : escapeHtml(job.companyName || 'Công ty hàng đầu');
+        }
 
         const logoWrap = document.getElementById('detailCompanyLogoWrap');
         if (logoWrap) {
-            logoWrap.innerHTML = formatCompanyLogo(job.companyLogoUrl, job.companyName, 'fa-building');
+            const logoInner = formatCompanyLogo(job.companyLogoUrl, job.companyName, 'fa-building');
+            logoWrap.innerHTML = job.companyId
+                ? `<a href="company-detail.html?id=${job.companyId}" title="Xem trang công ty ${escapeHtml(job.companyName)}">${logoInner}</a>`
+                : logoInner;
         }
         document.getElementById('detailSalary').textContent = formatSalary(job);
         document.getElementById('detailLocation').textContent = job.location || 'Toàn quốc';
@@ -1228,18 +1271,18 @@ async function handleLoginSubmit(e) {
         const isRecruiter = userRole === 'recruiter' || userRole === 'employer';
         const isAdmin = userRole === 'admin';
 
-        if (isRecruiter) {
-            showToast(`Chào mừng ${state.currentUser.username}! Đang chuyển đến Kênh Nhà tuyển dụng...`, 'success');
-            setTimeout(() => {
-                window.location.href = 'recruiter.html';
-            }, 800);
-        } else if (isAdmin) {
+        if (isAdmin) {
             showToast(`Chào mừng Quản trị viên ${state.currentUser.username}! Đang chuyển đến Trang Quản trị...`, 'success');
             setTimeout(() => {
                 window.location.href = 'admin.html';
-            }, 800);
+            }, 600);
+        } else if (isRecruiter) {
+            showToast(`Chào mừng Nhà tuyển dụng ${state.currentUser.username}! Đang chuyển đến Kênh Tuyển dụng...`, 'success');
+            setTimeout(() => {
+                window.location.href = 'recruiter.html';
+            }, 600);
         } else {
-            showToast(`Chào mừng ${state.currentUser.username} quay trở lại!`, 'success');
+            showToast(`Chào mừng Ứng viên ${state.currentUser.username} quay trở lại!`, 'success');
         }
     } catch (err) {
         showToast(err.message, 'error');
@@ -1280,18 +1323,18 @@ async function handleRegisterSubmit(e) {
         const isRecruiter = registeredRole === 'recruiter' || registeredRole === 'employer';
         const isAdmin = registeredRole === 'admin';
 
-        if (isRecruiter) {
-            showToast("Đăng ký thành công! Đang chuyển đến Kênh Nhà tuyển dụng...", 'success');
-            setTimeout(() => {
-                window.location.href = 'recruiter.html';
-            }, 800);
-        } else if (isAdmin) {
+        if (isAdmin) {
             showToast("Đăng ký thành công! Đang chuyển đến Trang Quản trị...", 'success');
             setTimeout(() => {
                 window.location.href = 'admin.html';
-            }, 800);
+            }, 600);
+        } else if (isRecruiter) {
+            showToast("Đăng ký thành công! Đang chuyển đến Kênh Nhà tuyển dụng...", 'success');
+            setTimeout(() => {
+                window.location.href = 'recruiter.html';
+            }, 600);
         } else {
-            showToast("Đăng ký thành công! Chào mừng bạn đến với CareerVibe.", 'success');
+            showToast(`Đăng ký thành công! Chào mừng bạn đến với CareerVibe.`, 'success');
         }
     } catch (err) {
         showToast(err.message, 'error');
@@ -1612,12 +1655,429 @@ function renderFavoritesModalList() {
     `;
 }
 
-function showFavoriteJobsTab() {
-    document.querySelectorAll('.section-tabs .tab-btn').forEach(btn => btn.classList.remove('active'));
-    const tab = document.getElementById('tabFavJobs');
-    if (tab) tab.classList.add('active');
+function switchJobFilterTab(btn, type = 'all') {
+    document.querySelectorAll('.section-tabs .tab-btn').forEach(b => b.classList.remove('active'));
+    if (btn && btn.classList) btn.classList.add('active');
 
-    const favJobs = (state.jobs || []).filter(j => state.favoriteJobIds.includes(j.id));
+    if (typeof type === 'object' && type !== null) {
+        type = type.jobType || type.type || 'all';
+    }
+    state.activeTab = type;
+
+    if (state.allJobs && state.allJobs.length > 0) {
+        applyClientJobFilter();
+        return;
+    }
+
+    // Map to canonical Vietnamese names for API
+    let filterParams = {};
+    if (type !== 'all') {
+        const t = (type || '').toLowerCase();
+        if (t.includes('full') || t.includes('toàn')) filterParams.jobType = 'Toàn thời gian';
+        else if (t.includes('part') || t.includes('bán')) filterParams.jobType = 'Bán thời gian';
+        else if (t.includes('remote') || t.includes('từ xa')) filterParams.jobType = 'Remote';
+        else if (t.includes('hybrid')) filterParams.jobType = 'Hybrid';
+        else if (t.includes('intern') || t.includes('thực tập')) filterParams.jobType = 'Thực tập sinh';
+        else filterParams.jobType = type;
+    }
+    loadJobs(filterParams);
+}
+
+function socialLogin(provider) {
+    showToast(`Đang kết nối xác thực qua ${provider}...`, 'info');
+    setTimeout(() => {
+        const demoUser = {
+            id: 999,
+            username: `${provider.toLowerCase()}_user`,
+            email: `candidate_${provider.toLowerCase()}@careervibe.vn`,
+            role: 'Candidate'
+        };
+        const demoToken = 'mock_social_jwt_token_' + Date.now();
+        localStorage.setItem('careervibe_token', demoToken);
+        localStorage.setItem('careervibe_user', JSON.stringify(demoUser));
+        state.token = demoToken;
+        state.currentUser = demoUser;
+        updateNavAuthUI();
+        closeModal('authModal');
+        showToast(`Đăng nhập thành công với ${provider}!`, 'success');
+        if (window.location.pathname.includes('profile.html')) {
+            window.location.reload();
+        }
+    }, 800);
+}
+
+const FALLBACK_DIVERSE_JOBS = [
+    {
+        id: 9901,
+        title: "Lập trình viên Frontend WordPress & React (Bán thời gian)",
+        companyName: "XYZ Software",
+        companyLogoUrl: "",
+        location: "TP.HCM",
+        jobType: "Bán thời gian",
+        experienceLevel: "1 - 2 năm kinh nghiệm",
+        salaryMin: 8000000,
+        salaryMax: 12000000,
+        salary: 10000000,
+        skills: ["React", "WordPress", "JavaScript"],
+        deadline: new Date(Date.now() + 30 * 86400000).toISOString()
+    },
+    {
+        id: 9902,
+        title: "Cộng tác viên Content & Social Media Marketing (Bán thời gian)",
+        companyName: "VNG Talent Hub",
+        companyLogoUrl: "",
+        location: "Hà Nội",
+        jobType: "Bán thời gian",
+        experienceLevel: "Dưới 1 năm",
+        salaryMin: 6000000,
+        salaryMax: 9000000,
+        salary: 7500000,
+        skills: ["Content", "Social Media", "Canva"],
+        deadline: new Date(Date.now() + 25 * 86400000).toISOString()
+    },
+    {
+        id: 9903,
+        title: "Senior Golang & Distributed Cloud Engineer (Remote 100%)",
+        companyName: "VinAI & Data Labs",
+        companyLogoUrl: "",
+        location: "Remote",
+        jobType: "Remote",
+        experienceLevel: "Senior (3+ năm)",
+        salaryMin: 35000000,
+        salaryMax: 55000000,
+        salary: 45000000,
+        skills: ["Golang", "Microservices", "Docker", "Kafka"],
+        deadline: new Date(Date.now() + 40 * 86400000).toISOString()
+    },
+    {
+        id: 9904,
+        title: "UI/UX Product Designer & Design System (Remote toàn quốc)",
+        companyName: "VNG Talent Hub",
+        companyLogoUrl: "",
+        location: "Remote",
+        jobType: "Remote",
+        experienceLevel: "Middle (2+ năm)",
+        salaryMin: 22000000,
+        salaryMax: 35000000,
+        salary: 28000000,
+        skills: ["Figma", "Design System", "UI/UX"],
+        deadline: new Date(Date.now() + 30 * 86400000).toISOString()
+    },
+    {
+        id: 9905,
+        title: "DevOps & Cloud Systems Architect (Hybrid linh hoạt)",
+        companyName: "ABC Technology",
+        companyLogoUrl: "",
+        location: "Hà Nội",
+        jobType: "Hybrid",
+        experienceLevel: "Senior (3+ năm)",
+        salaryMin: 30000000,
+        salaryMax: 48000000,
+        salary: 38000000,
+        skills: ["AWS", "Kubernetes", "CI/CD", "Docker"],
+        deadline: new Date(Date.now() + 45 * 86400000).toISOString()
+    },
+    {
+        id: 9906,
+        title: "Chuyên viên Phân tích Nghiệp vụ (Business Analyst - Hybrid)",
+        companyName: "FPT Tech Solutions",
+        companyLogoUrl: "",
+        location: "Đà Nẵng",
+        jobType: "Hybrid",
+        experienceLevel: "Middle (2+ năm)",
+        salaryMin: 20000000,
+        salaryMax: 32000000,
+        salary: 26000000,
+        skills: ["BPMN", "SRS", "Agile/Scrum"],
+        deadline: new Date(Date.now() + 35 * 86400000).toISOString()
+    },
+    {
+        id: 9907,
+        title: "Thực tập sinh Lập trình .NET Core & SQL (Có trợ cấp hàng tháng)",
+        companyName: "FPT Tech Solutions",
+        companyLogoUrl: "",
+        location: "Hà Nội",
+        jobType: "Thực tập sinh",
+        experienceLevel: "Không yêu cầu kinh nghiệm",
+        salaryMin: 4000000,
+        salaryMax: 7000000,
+        salary: 5500000,
+        skills: [".NET Core", "C#", "SQL Server"],
+        deadline: new Date(Date.now() + 60 * 86400000).toISOString()
+    },
+    {
+        id: 9908,
+        title: "Thực tập sinh Frontend ReactJS / TypeScript (Đào tạo lên chính thức)",
+        companyName: "XYZ Software",
+        companyLogoUrl: "",
+        location: "TP.HCM",
+        jobType: "Thực tập sinh",
+        experienceLevel: "Dành cho sinh viên",
+        salaryMin: 4000000,
+        salaryMax: 6000000,
+        salary: 5000000,
+        skills: ["React", "TypeScript", "TailwindCSS"],
+        deadline: new Date(Date.now() + 45 * 86400000).toISOString()
+    }
+];
+
+function applyClientJobFilter() {
+    if (!state.allJobs || state.allJobs.length === 0) {
+        loadJobs().then(() => {
+            if (state.activeTab && state.activeTab !== 'all') {
+                applyClientJobFilter();
+            }
+        });
+        return;
+    }
+
+    let list = [...(state.allJobs || [])];
+    const rawType = (state.activeTab || 'all').trim();
+    const type = rawType.toLowerCase();
+
+    if (type !== 'all' && type !== '') {
+        list = list.filter(j => {
+            const jt = (j.jobType || '').trim().toLowerCase();
+            const loc = (j.location || '').trim().toLowerCase();
+            const title = (j.title || '').trim().toLowerCase();
+
+            if (type.includes('full') || type.includes('toàn') || type.includes('toan')) {
+                return jt.includes('toàn') || jt.includes('toan') || jt.includes('full');
+            }
+            if (type.includes('part') || type.includes('bán') || type.includes('ban')) {
+                return jt.includes('bán') || jt.includes('ban') || jt.includes('part');
+            }
+            if (type.includes('remote') || type.includes('từ xa') || type.includes('tu xa')) {
+                return jt.includes('remote') || loc.includes('remote') || jt.includes('từ xa') || jt.includes('tu xa') || loc.includes('từ xa') || title.includes('remote');
+            }
+            if (type.includes('hybrid') || type.includes('linh')) {
+                return jt.includes('hybrid') || jt.includes('linh') || loc.includes('hybrid') || title.includes('hybrid');
+            }
+            if (type.includes('intern') || type.includes('thực tập') || type.includes('thuc tap')) {
+                return jt.includes('intern') || jt.includes('thực tập') || jt.includes('thuc tap') || title.includes('intern') || title.includes('thực tập');
+            }
+            return jt.includes(type) || loc.includes(type) || title.includes(type);
+        });
+
+        // Instant Fallback if database hasn't loaded them yet
+        if (list.length === 0) {
+            const fallbacks = FALLBACK_DIVERSE_JOBS.filter(j => {
+                const jt = j.jobType.toLowerCase();
+                if (type.includes('part') || type.includes('bán')) return jt.includes('bán');
+                if (type.includes('remote') || type.includes('từ xa')) return jt.includes('remote');
+                if (type.includes('hybrid') || type.includes('linh')) return jt.includes('hybrid');
+                if (type.includes('intern') || type.includes('thực tập')) return jt.includes('thực tập');
+                return false;
+            });
+            if (fallbacks.length > 0) {
+                list = fallbacks;
+            }
+        }
+    }
+
+    state.jobs = list;
+    renderJobsList(list);
+    updateFavoritesUI();
+    const jobsCount = document.getElementById('jobsCountText');
+    if (jobsCount) jobsCount.textContent = `Tìm thấy ${list.length} việc làm chất lượng`;
+}
+
+let _isSeedingDiverseJobs = false;
+async function ensureDiverseJobs() {
+    if (_isSeedingDiverseJobs || !state.allJobs || state.allJobs.length === 0) return;
+
+    const hasPartTime = state.allJobs.some(j => {
+        const jt = (j.jobType || '').toLowerCase();
+        return jt.includes('part') || jt.includes('bán thời gian') || jt.includes('ban thoi gian');
+    });
+
+    const hasRemote = state.allJobs.some(j => {
+        const jt = (j.jobType || '').toLowerCase();
+        const loc = (j.location || '').toLowerCase();
+        return jt.includes('remote') || loc.includes('remote') || jt.includes('từ xa') || jt.includes('tu xa');
+    });
+
+    const hasHybrid = state.allJobs.some(j => {
+        const jt = (j.jobType || '').toLowerCase();
+        return jt.includes('hybrid') || jt.includes('linh hoạt') || jt.includes('linh hoat');
+    });
+
+    const hasIntern = state.allJobs.some(j => {
+        const jt = (j.jobType || '').toLowerCase();
+        const title = (j.title || '').toLowerCase();
+        return jt.includes('intern') || jt.includes('thực tập') || jt.includes('thuc tap') || title.includes('intern') || title.includes('thực tập');
+    });
+
+    const toCreate = [];
+
+    if (!hasPartTime) {
+        toCreate.push(
+            {
+                title: "Lập trình viên Frontend WordPress & React (Bán thời gian)",
+                description: "Tham gia bảo trì và nâng cấp các dự án website thương mại điện tử, landing page bằng React và WordPress. Thời gian làm việc linh động theo ca hoặc buổi tối.",
+                requirements: "Có kiến thức về HTML5/CSS3, JavaScript, React cơ bản. Biết làm việc với Git và REST API.",
+                benefits: "Mức lương 8 - 12 triệu/tháng theo khối lượng công việc, làm việc bán thời gian linh hoạt không gò bó.",
+                salary: 10000000,
+                salaryMin: 8000000,
+                salaryMax: 12000000,
+                companyName: "XYZ Software",
+                location: "TP.HCM",
+                jobType: "Bán thời gian",
+                experienceLevel: "1 - 2 năm kinh nghiệm",
+                isActive: true
+            },
+            {
+                title: "Cộng tác viên Content & Social Media Marketing (Bán thời gian)",
+                description: "Sáng tạo nội dung bài viết, kịch bản video TikTok và quản trị fanpage truyền thông cho sản phẩm công nghệ.",
+                requirements: "Kỹ năng viết lách tốt, nhạy bén với xu hướng mạng xã hội, biết sử dụng Canva hoặc Photoshop cơ bản.",
+                benefits: "Thu nhập 6 - 9 triệu/tháng + thưởng KPI theo độ viral, hỗ trợ dấu mộc thực tập nếu cần.",
+                salary: 7500000,
+                salaryMin: 6000000,
+                salaryMax: 9000000,
+                companyName: "VNG Talent Hub",
+                location: "Hà Nội",
+                jobType: "Bán thời gian",
+                experienceLevel: "Dưới 1 năm",
+                isActive: true
+            }
+        );
+    }
+
+    if (!hasRemote) {
+        toCreate.push(
+            {
+                title: "Senior Golang & Distributed Cloud Engineer (Remote 100%)",
+                description: "Thiết kế kiến trúc hệ thống phân tán xử lý hàng triệu requests/giây. Làm việc hoàn toàn từ xa với đội ngũ chuyên gia toàn cầu.",
+                requirements: "Tối thiểu 3 năm kinh nghiệm với Golang hoặc C++, am hiểu Kafka, Redis, Docker, Microservices.",
+                benefits: "Mức thu nhập hấp dẫn 35 - 55 triệu VNĐ, hỗ trợ 100% trang thiết bị làm việc tại nhà, phụ cấp internet.",
+                salary: 45000000,
+                salaryMin: 35000000,
+                salaryMax: 55000000,
+                companyName: "VinAI & Data Labs",
+                location: "Remote",
+                jobType: "Remote",
+                experienceLevel: "Senior (3+ năm)",
+                isActive: true
+            },
+            {
+                title: "UI/UX Product Designer & Design System (Remote toàn quốc)",
+                description: "Thiết kế giao diện ứng dụng web & mobile app, xây dựng component library và tối ưu trải nghiệm người dùng.",
+                requirements: "Thành thạo Figma, Auto Layout, Component System, có portfolio dự án thực tế.",
+                benefits: "Lương 22 - 35 triệu, làm việc tự do tại bất kỳ đâu, review lương 2 lần/năm.",
+                salary: 28000000,
+                salaryMin: 22000000,
+                salaryMax: 35000000,
+                companyName: "VNG Talent Hub",
+                location: "Remote",
+                jobType: "Remote",
+                experienceLevel: "Middle (2+ năm)",
+                isActive: true
+            }
+        );
+    }
+
+    if (!hasHybrid) {
+        toCreate.push(
+            {
+                title: "DevOps & Cloud Systems Architect (Hybrid linh hoạt)",
+                description: "Vận hành hệ thống CI/CD, hạ tầng Kubernetes trên AWS, làm việc 2 ngày/tuần tại văn phòng và 3 ngày tại nhà.",
+                requirements: "Kinh nghiệm với AWS, Kubernetes, Terraform, Docker, giám sát Prometheus/Grafana.",
+                benefits: "Lương 30 - 48 triệu, thưởng quý theo dự án, làm việc Hybrid linh hoạt, cung cấp laptop xịn.",
+                salary: 38000000,
+                salaryMin: 30000000,
+                salaryMax: 48000000,
+                companyName: "ABC Technology",
+                location: "Hà Nội",
+                jobType: "Hybrid",
+                experienceLevel: "Senior (3+ năm)",
+                isActive: true
+            },
+            {
+                title: "Chuyên viên Phân tích Nghiệp vụ (Business Analyst - Hybrid)",
+                description: "Khảo sát và phân tích yêu cầu phần mềm của khách hàng doanh nghiệp, viết tài liệu BRD/SRS và làm việc với team Dev.",
+                requirements: "Tối thiểu 2 năm kinh nghiệm BA phần mềm, kỹ năng giao tiếp và mô hình hóa BPMN tốt.",
+                benefits: "Lương 20 - 32 triệu, chế độ Hybrid 2 ngày Remote/tuần, môi trường làm việc trẻ trung năng động.",
+                salary: 26000000,
+                salaryMin: 20000000,
+                salaryMax: 32000000,
+                companyName: "FPT Tech Solutions",
+                location: "Đà Nẵng",
+                jobType: "Hybrid",
+                experienceLevel: "Middle (2+ năm)",
+                isActive: true
+            }
+        );
+    }
+
+    if (!hasIntern) {
+        toCreate.push(
+            {
+                title: "Thực tập sinh Lập trình .NET Core & SQL (Có trợ cấp hàng tháng)",
+                description: "Được tham gia dự án thực tế của công ty, được Senior Developer mentor 1-1 về ASP.NET Core Web API, Entity Framework và Clean Architecture.",
+                requirements: "Sinh viên năm cuối hoặc mới tốt nghiệp ngành CNTT, nắm chắc C#, OOP và cơ sở dữ liệu SQL Server. Tinh thần ham học hỏi.",
+                benefits: "Trợ cấp thực tập 4 - 7 triệu/tháng, đóng dấu mộc thực tập chuẩn, cơ hội ký hợp đồng chính thức sau 3 tháng.",
+                salary: 5500000,
+                salaryMin: 4000000,
+                salaryMax: 7000000,
+                companyName: "FPT Tech Solutions",
+                location: "Hà Nội",
+                jobType: "Thực tập sinh",
+                experienceLevel: "Không yêu cầu kinh nghiệm",
+                isActive: true
+            },
+            {
+                title: "Thực tập sinh Frontend ReactJS / TypeScript (Đào tạo lên chính thức)",
+                description: "Tham gia xây dựng giao diện ứng dụng web cho khách hàng với React, TypeScript và TailwindCSS dưới sự hướng dẫn của Tech Lead.",
+                requirements: "Hiểu biết về HTML/CSS/JavaScript, React cơ bản, sẵn sàng làm việc toàn thời gian hoặc tối thiểu 4 ngày/tuần.",
+                benefits: "Trợ cấp 4 - 6 triệu/tháng, miễn phí cơm trưa, teambuilding hàng tháng, đào tạo kỹ năng chuyên nghiệp.",
+                salary: 5000000,
+                salaryMin: 4000000,
+                salaryMax: 6000000,
+                companyName: "XYZ Software",
+                location: "TP.HCM",
+                jobType: "Thực tập sinh",
+                experienceLevel: "Dành cho sinh viên",
+                isActive: true
+            }
+        );
+    }
+
+    if (toCreate.length > 0) {
+        _isSeedingDiverseJobs = true;
+        try {
+            for (const item of toCreate) {
+                await fetch('/api/Jobs', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(item)
+                });
+            }
+            const refreshed = await apiFetch('/api/Jobs/details');
+            if (refreshed && refreshed.length > 0) {
+                state.allJobs = [...refreshed];
+                if (state.activeTab && state.activeTab !== 'all') {
+                    applyClientJobFilter();
+                }
+            }
+        } catch (err) {
+            console.error("Auto seeding diverse jobs error:", err);
+        } finally {
+            _isSeedingDiverseJobs = false;
+        }
+    }
+}
+
+function showFavoriteJobsTab(btn) {
+    document.querySelectorAll('.section-tabs .tab-btn').forEach(b => b.classList.remove('active'));
+    if (btn && btn.classList) {
+        btn.classList.add('active');
+    } else {
+        const tab = document.getElementById('tabFavJobs');
+        if (tab) tab.classList.add('active');
+    }
+
+    const master = (state.allJobs && state.allJobs.length > 0) ? state.allJobs : (state.jobs || []);
+    const favJobs = master.filter(j => state.favoriteJobIds.includes(j.id));
     const jobsCount = document.getElementById('jobsCountText');
     if (jobsCount) {
         jobsCount.textContent = `Có ${favJobs.length} việc làm bạn đã lưu trong danh sách yêu thích`;

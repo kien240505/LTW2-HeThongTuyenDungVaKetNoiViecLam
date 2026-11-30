@@ -42,8 +42,8 @@
                     <a href="recruiter.html" class="btn btn-outline btn-sm" style="border-color:#0891b2; color:#0891b2; text-decoration:none;">
                         <i class="fa-solid fa-building"></i> Tuyển dụng
                     </a>
-                    <button class="btn btn-outline btn-sm" onclick="openAuthModal('login')">Đăng nhập</button>
-                    <button class="btn btn-primary btn-sm" onclick="openAuthModal('register')">Đăng ký</button>
+                    <a href="login.html" class="btn btn-outline btn-sm" style="text-decoration:none;">Đăng nhập</a>
+                    <a href="login.html?tab=register" class="btn btn-primary btn-sm" style="text-decoration:none;">Đăng ký</a>
                 </div>
 
                 <!-- Logged In User Menu -->
@@ -59,8 +59,11 @@
                             <div style="font-size: 0.82rem; color: var(--text-muted);">Vai trò tài khoản</div>
                             <div id="userRoleText" class="dropdown-role">Ứng viên</div>
                         </div>
+                        <a href="profile.html" class="dropdown-item" style="color:var(--primary); font-weight:700; text-decoration:none;">
+                            <i class="fa-solid fa-id-card"></i> Hồ sơ của tôi
+                        </a>
                         <div class="dropdown-item" onclick="openMyApplicationsModal()">
-                            <i class="fa-solid fa-paper-plane" style="color: var(--primary);"></i> Việc làm đã nộp
+                            <i class="fa-solid fa-paper-plane" style="color: #0ea5e9;"></i> Việc làm đã nộp
                         </div>
                         <div class="dropdown-item" onclick="openFavoritesModal()">
                             <i class="fa-solid fa-heart" style="color: #f43f5e;"></i> Việc làm đã lưu (<span id="userFavCount">0</span>)
@@ -187,11 +190,14 @@
                     <h2>Cơ Hội Việc Làm Nổi Bật</h2>
                     <p id="jobsCountText">Đang tải danh sách việc làm...</p>
                 </div>
-                <div class="section-tabs">
-                    <button class="tab-btn active" onclick="loadJobs()">Tất cả</button>
-                    <button class="tab-btn" onclick="loadJobs({jobType: 'Full-time'})">Toàn thời gian</button>
-                    <button class="tab-btn" onclick="loadJobs({location: 'Remote'})">Remote</button>
-                    <button class="tab-btn" id="tabFavJobs" onclick="showFavoriteJobsTab()" style="color:#e11d48;"><i class="fa-solid fa-heart"></i> Đã lưu (<span id="tabFavCount">0</span>)</button>
+                <div class="section-tabs" id="mainSectionTabs">
+                    <button class="tab-btn active" onclick="switchJobFilterTab(this, 'all')">Tất cả</button>
+                    <button class="tab-btn" onclick="switchJobFilterTab(this, 'Toàn thời gian')">Toàn thời gian</button>
+                    <button class="tab-btn" onclick="switchJobFilterTab(this, 'Bán thời gian')">Bán thời gian</button>
+                    <button class="tab-btn" onclick="switchJobFilterTab(this, 'Remote')">Remote</button>
+                    <button class="tab-btn" onclick="switchJobFilterTab(this, 'Hybrid')">Hybrid</button>
+                    <button class="tab-btn" onclick="switchJobFilterTab(this, 'Thực tập sinh')">Thực tập sinh</button>
+                    <button class="tab-btn" id="tabFavJobs" onclick="showFavoriteJobsTab(this)" style="color:#e11d48;"><i class="fa-solid fa-heart"></i> Đã lưu (<span id="tabFavCount">0</span>)</button>
                 </div>
             </div>
 
@@ -546,6 +552,12 @@
                     <button id="authRegisterTabBtn" class="auth-tab-btn" onclick="switchAuthTab('register')">Đăng ký mới</button>
                 </div>
 
+                <!-- Role Routing Note -->
+                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 12px; margin-bottom: 14px; font-size: 0.78rem; color: #475569; display: flex; align-items: center; justify-content: space-between;">
+                    <span><i class="fa-solid fa-route" style="color:var(--primary);"></i> Tự động chuyển trang theo vai trò</span>
+                    <a href="login.html" style="color:var(--primary); font-weight:700; text-decoration:none;">Trang đăng nhập &rarr;</a>
+                </div>
+
                 <!-- Login Form -->
                 <form id="loginForm" onsubmit="handleLoginSubmit(event)">
                     <div class="form-group">
@@ -560,6 +572,25 @@
                         Đăng nhập ngay
                     </button>
                 </form>
+
+                <!-- Social Login Options -->
+                <div style="margin-top: 18px; text-align: center;">
+                    <div style="position: relative; margin-bottom: 14px;">
+                        <div style="position: absolute; inset: 0; display: flex; align-items: center;"><div style="width: 100%; border-top: 1px solid #e2e8f0;"></div></div>
+                        <span style="position: relative; background: #fff; padding: 0 10px; font-size: 0.76rem; color: #64748b; font-weight: 600;">HOẶC TIẾP TỤC VỚI</span>
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;">
+                        <button type="button" class="btn btn-outline btn-sm" onclick="socialLogin('Google')" style="display:flex; align-items:center; justify-content:center; gap:6px; font-size:0.8rem; font-weight:600; padding:8px 4px;" title="Đăng nhập với Google">
+                            <i class="fa-brands fa-google" style="color:#ea4335;"></i> Google
+                        </button>
+                        <button type="button" class="btn btn-outline btn-sm" onclick="socialLogin('LinkedIn')" style="display:flex; align-items:center; justify-content:center; gap:6px; font-size:0.8rem; font-weight:600; padding:8px 4px;" title="Đăng nhập với LinkedIn">
+                            <i class="fa-brands fa-linkedin" style="color:#0a66c2;"></i> LinkedIn
+                        </button>
+                        <button type="button" class="btn btn-outline btn-sm" onclick="socialLogin('GitHub')" style="display:flex; align-items:center; justify-content:center; gap:6px; font-size:0.8rem; font-weight:600; padding:8px 4px;" title="Đăng nhập với GitHub">
+                            <i class="fa-brands fa-github" style="color:#181717;"></i> GitHub
+                        </button>
+                    </div>
+                </div>
 
                 <!-- Register Form -->
                 <form id="registerForm" onsubmit="handleRegisterSubmit(event)" style="display: none;">
@@ -752,6 +783,6 @@
     </footer>
 
     <!-- App JavaScript -->
-    <script src="js/app.js?v=3.2"></script>
+    <script src="js/app.js?v=4.0"></script>
 </body>
 </html>

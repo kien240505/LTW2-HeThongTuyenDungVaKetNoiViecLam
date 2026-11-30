@@ -77,6 +77,10 @@
                     <i class="fa-solid fa-user-check"></i>
                     <span>Hồ sơ ứng viên nộp</span>
                 </li>
+                <li class="sidebar-item" data-tab="talent-pool">
+                    <i class="fa-solid fa-users-viewfinder"></i>
+                    <span>Kho ứng viên tiềm năng</span>
+                </li>
 
                 <li class="sidebar-label">Doanh nghiệp</li>
                 <li class="sidebar-item" data-tab="company">
@@ -305,6 +309,46 @@
                 </div>
             </div>
 
+            <!-- 3.5. VIEW: TALENT POOL (CV SEARCH) -->
+            <div id="view-talent-pool" class="admin-view" style="display:none;">
+                <div class="admin-table-container">
+                    <div class="admin-table-header">
+                        <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+                            <div class="search-box-admin" style="min-width:280px;">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                                <input type="text" id="talentSearchKeyword" placeholder="Tìm theo kỹ năng (.NET, React, Python, Figma...)" oninput="filterTalentPool()">
+                            </div>
+                            <select id="talentFilterStatus" onchange="filterTalentPool()" style="padding:8px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.85rem;">
+                                <option value="">Tất cả trạng thái tìm việc</option>
+                                <option value="Đang tìm việc">🟢 Đang tìm việc</option>
+                                <option value="Sẵn sàng nhận cơ hội mới">🟡 Sẵn sàng nhận cơ hội mới</option>
+                                <option value="Tạm thời không tìm việc">⚪ Tạm thời không tìm việc</option>
+                            </select>
+                        </div>
+                        <div id="talentCountBadge" style="font-size:0.85rem; font-weight:700; color:#0891b2; background:#e0f2fe; padding:6px 14px; border-radius:999px;">
+                            Kho ứng viên: Đang tải...
+                        </div>
+                    </div>
+                    <div class="admin-table-wrapper">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>Ứng viên</th>
+                                    <th>Trạng thái tìm việc</th>
+                                    <th>Kinh nghiệm</th>
+                                    <th>Kỹ năng chuyên môn</th>
+                                    <th>Địa điểm</th>
+                                    <th>Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recruiterTalentTableBody">
+                                <tr><td colspan="6" style="text-align:center; padding:30px;"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải danh sách hồ sơ ứng viên...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
             <!-- 4. VIEW: COMPANY PROFILE -->
             <div id="view-company" class="admin-view" style="display:none;">
                 <div class="admin-table-container" style="max-width:850px; margin:0 auto; padding:24px;">
@@ -355,6 +399,29 @@
                         <div style="margin-bottom:16px;">
                             <label style="display:block; font-size:0.85rem; font-weight:700; margin-bottom:6px;">Giới thiệu về doanh nghiệp & môi trường làm việc</label>
                             <textarea id="recCompDesc" rows="4" placeholder="Mô tả sơ lược về quy mô, văn hóa công ty, chế độ đãi ngộ..." style="width:100%; padding:10px 14px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.9rem;"></textarea>
+                        </div>
+
+                        <!-- Business License & Verification Box -->
+                        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:18px; margin-bottom:20px;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:10px;">
+                                <div style="display:flex; align-items:center; gap:8px;">
+                                    <i class="fa-solid fa-shield-halved" style="color:#0891b2; font-size:1.2rem;"></i>
+                                    <span style="font-size:0.9rem; font-weight:800; color:#0f172a;">Trạng thái Xác thực Doanh nghiệp (Tăng độ uy tín)</span>
+                                </div>
+                                <div id="compVerifyBadgeWrap">
+                                    <span class="badge" style="background:#fef3c7; color:#b45309; padding:5px 12px; border-radius:999px; font-weight:700;">
+                                        <i class="fa-solid fa-clock"></i> Đang chờ xác thực
+                                    </span>
+                                </div>
+                            </div>
+                            <p style="font-size:0.8rem; color:#64748b; margin-bottom:12px;">Tải lên Giấy phép kinh doanh (PDF/Ảnh) để Ban quản trị hệ thống phê duyệt dấu tích xanh uy tín.</p>
+                            <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+                                <input type="text" id="recCompLicenseUrl" placeholder="Đường dẫn file Giấy phép kinh doanh (hoặc tải lên bên phải)" style="flex:1; min-width:240px; padding:9px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.85rem;">
+                                <button type="button" class="btn-recruiter-primary" onclick="document.getElementById('compLicenseFileInput').click()" style="padding:9px 16px; font-size:0.85rem;">
+                                    <i class="fa-solid fa-cloud-arrow-up"></i> Chọn tệp giấy phép
+                                </button>
+                                <input type="file" id="compLicenseFileInput" accept=".pdf,image/*" style="display:none;" onchange="handleCompLicenseUpload(event)">
+                            </div>
                         </div>
 
                         <div style="text-align:right;">
@@ -564,6 +631,6 @@
     <div id="recruiterToastContainer" style="position:fixed; bottom:24px; right:24px; display:flex; flex-direction:column; gap:8px; z-index:99999;"></div>
 
     <!-- Recruiter Logic JS -->
-    <script src="js/recruiter.js?v=3.1"></script>
+    <script src="js/recruiter.js?v=4.0"></script>
 </body>
 </html>

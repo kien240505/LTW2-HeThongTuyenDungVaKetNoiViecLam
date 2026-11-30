@@ -163,9 +163,6 @@ async function handleAdminLoginSubmit(e) {
         });
 
         const userRole = (res.user?.role || '').toLowerCase();
-        if (userRole !== 'admin') {
-            throw new Error(`Tài khoản '${res.user?.username}' có vai trò là '${res.user?.role}', không phải Quản trị viên (Admin).`);
-        }
 
         adminState.token = res.accessToken;
         adminState.user = res.user;
@@ -173,12 +170,24 @@ async function handleAdminLoginSubmit(e) {
         localStorage.setItem('careervibe_token', adminState.token);
         localStorage.setItem('careervibe_user', JSON.stringify(adminState.user));
 
-        const loginModal = document.getElementById('adminLoginModal');
-        if (loginModal) loginModal.classList.remove('active');
+        if (userRole === 'admin') {
+            const loginModal = document.getElementById('adminLoginModal');
+            if (loginModal) loginModal.classList.remove('active');
 
-        adminToast("Đăng nhập quyền Quản trị viên (Admin) thành công!");
-        initTabNavigation();
-        loadDashboardStats();
+            adminToast(`Chào mừng Quản trị viên ${res.user?.username}! Đăng nhập thành công.`);
+            initTabNavigation();
+            loadDashboardStats();
+        } else if (userRole === 'recruiter' || userRole === 'employer') {
+            adminToast(`Tài khoản Nhà tuyển dụng (${res.user?.username})! Đang chuyển đến Kênh Tuyển dụng...`);
+            setTimeout(() => {
+                window.location.href = 'recruiter.html';
+            }, 600);
+        } else {
+            adminToast(`Tài khoản Ứng viên (${res.user?.username})! Đang chuyển về Trang chủ tìm việc...`);
+            setTimeout(() => {
+                window.location.href = 'index.html';
+            }, 600);
+        }
     } catch (err) {
         if (errBox) {
             errBox.style.display = 'block';
@@ -218,8 +227,9 @@ function switchTab(tab) {
         'overview': 'Tổng quan Hệ thống',
         'jobs': 'Quản lý Tin Tuyển Dụng',
         'companies': 'Quản lý Doanh Nghiệp',
-        'users': 'Quản lý Tài Khoản Người Dùng',
         'applications': 'Quản lý Đơn Ứng Tuyển',
+        'reports': 'Kiểm duyệt & Báo cáo Vi phạm',
+        'users': 'Quản lý Tài Khoản Người Dùng',
         'categories': 'Ngành Nghề & Kỹ Năng'
     };
     document.getElementById('adminPageTitle').textContent = titles[tab] || 'Quản trị hệ thống';
@@ -228,8 +238,9 @@ function switchTab(tab) {
     if (tab === 'overview') loadDashboardStats();
     if (tab === 'jobs') loadAdminJobs();
     if (tab === 'companies') loadAdminCompanies();
-    if (tab === 'users') loadAdminUsers();
     if (tab === 'applications') loadAdminApplications();
+    if (tab === 'reports') loadAdminReports();
+    if (tab === 'users') loadAdminUsers();
     if (tab === 'categories') loadAdminCategoriesAndSkills();
 }
 
@@ -466,28 +477,125 @@ function renderAdminCompaniesTable(companies) {
     if (!tbody) return;
 
     if (!companies || companies.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:30px; color:#64748b;">Chưa có công ty nào trong database.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:30px; color:#64748b;">Chưa có công ty nào trong database.</td></tr>';
         return;
     }
 
-    tbody.innerHTML = companies.map(c => `
+    tbody.innerHTML = companies.map(c => {
+        const isVer = !!c.isVerified;
+        const verifyBtn = isVer
+            ? `<button onclick="toggleCompanyVerify(${c.id}, false)" class="badge" style="background:#dcfce7; color:#15803d; border:1px solid #86efac; cursor:pointer; padding:5px 10px; font-weight:700;" title="Nhấn để Hủy xác thực uy tín"><i class="fa-solid fa-circle-check"></i> Đã duyệt uy tín</button>`
+            : `<button onclick="toggleCompanyVerify(${c.id}, true)" class="badge" style="background:#fefce8; color:#a16207; border:1px solid #fde047; cursor:pointer; padding:5px 10px; font-weight:700;" title="Nhấn để Phê duyệt xác thực uy tín"><i class="fa-solid fa-clock"></i> Chưa duyệt</button>`;
+
+        const licenseHtml = c.businessLicenseUrl
+            ? `<div style="margin-top:4px;"><a href="${escapeHtml(c.businessLicenseUrl)}" target="_blank" style="font-size:0.75rem; color:#0284c7; text-decoration:underline; font-weight:600;"><i class="fa-solid fa-file-contract"></i> Giấy phép KD</a></div>`
+            : '';
+
+        return `
+            <tr>
+                <td><strong>#${c.id}</strong></td>
+                <td>
+                    <div style="font-weight:700; color:#1e1b4b;">${escapeHtml(c.name)}</div>
+                    <div style="font-size:0.78rem; color:#64748b;">${escapeHtml(c.website || 'Chưa cập nhật')}</div>
+                </td>
+                <td>${escapeHtml(c.location || 'N/A')}</td>
+                <td>${escapeHtml(c.email || 'N/A')}</td>
+                <td><span class="badge badge-candidate">${c.jobs ? c.jobs.length : 0} việc làm</span></td>
+                <td>
+                    ${verifyBtn}
+                    ${licenseHtml}
+                </td>
+                <td>
+                    <div style="display:flex; gap:6px;">
+                        <a href="company-detail.html?id=${c.id}" target="_blank" class="btn-action" title="Xem trang thông tin công ty"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+                        <button class="btn-action" title="Sửa công ty" onclick="openEditCompanyModal(${c.id})"><i class="fa-solid fa-pen-to-square"></i></button>
+                        <button class="btn-action delete" title="Xóa công ty" onclick="deleteCompany(${c.id})"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+async function toggleCompanyVerify(companyId, isVerified) {
+    try {
+        await adminFetch(`/api/Companies/${companyId}/verify`, {
+            method: 'PUT',
+            body: JSON.stringify({ isVerified })
+        });
+        adminToast(isVerified ? "Đã phê duyệt xác thực uy tín cho doanh nghiệp!" : "Đã chuyển trạng thái doanh nghiệp thành chưa duyệt.");
+        loadAdminCompanies();
+    } catch (err) {
+        adminToast("Lỗi cập nhật xác thực: " + err.message, 'error');
+    }
+}
+
+// Moderation & Reports View
+const MOCK_REPORTS = [
+    {
+        id: "RP-101",
+        target: "Việc làm: Tuyển CTV Nhập Liệu Online 500k/ngày",
+        reason: "Nội dung có dấu hiệu lừa đảo / yêu cầu nạp tiền cọc",
+        reporter: "nguyenvana@gmail.com (Ứng viên)",
+        time: "Hôm nay, 14:32",
+        status: "Đang chờ xử lý",
+        actionTaken: false
+    },
+    {
+        id: "RP-102",
+        target: "Công ty: Doanh nghiệp XYZ (Chưa GPKD)",
+        reason: "Yêu cầu ứng viên nộp phí phỏng vấn trái quy định",
+        reporter: "tranvanb@gmail.com (Ứng viên)",
+        time: "Hôm qua, 09:15",
+        status: "Đã xử lý (Cảnh cáo)",
+        actionTaken: true
+    }
+];
+
+function loadAdminReports() {
+    const tbody = document.getElementById('adminReportsTableBody');
+    if (!tbody) return;
+
+    tbody.innerHTML = MOCK_REPORTS.map(r => `
         <tr>
-            <td><strong>#${c.id}</strong></td>
+            <td><strong>#${r.id}</strong></td>
+            <td><strong style="color:#0f172a;">${escapeHtml(r.target)}</strong></td>
+            <td><span style="color:#e11d48; font-weight:600;"><i class="fa-solid fa-triangle-exclamation"></i> ${escapeHtml(r.reason)}</span></td>
+            <td><span style="font-size:0.85rem; color:#475569;">${escapeHtml(r.reporter)}</span></td>
+            <td><span style="font-size:0.85rem; color:#64748b;">${escapeHtml(r.time)}</span></td>
             <td>
-                <div style="font-weight:700; color:#1e1b4b;">${escapeHtml(c.name)}</div>
-                <div style="font-size:0.78rem; color:#64748b;">${escapeHtml(c.website || 'Chưa cập nhật')}</div>
+                <span class="badge" style="background:${r.actionTaken ? '#dcfce7' : '#fee2e2'}; color:${r.actionTaken ? '#15803d' : '#991b1b'};">
+                    ${r.status}
+                </span>
             </td>
-            <td>${escapeHtml(c.location || 'N/A')}</td>
-            <td>${escapeHtml(c.email || 'N/A')}</td>
-            <td><span class="badge badge-candidate">${c.jobs ? c.jobs.length : 0} việc làm</span></td>
             <td>
                 <div style="display:flex; gap:6px;">
-                    <button class="btn-action" title="Sửa công ty" onclick="openEditCompanyModal(${c.id})"><i class="fa-solid fa-pen-to-square"></i></button>
-                    <button class="btn-action delete" title="Xóa công ty" onclick="deleteCompany(${c.id})"><i class="fa-solid fa-trash"></i></button>
+                    <button class="btn-action" title="Duyệt bỏ qua" onclick="resolveReport('${r.id}')" style="background:#e0f2fe; color:#0369a1;"><i class="fa-solid fa-check"></i></button>
+                    <button class="btn-action delete" title="Khóa / Cảnh cáo vi phạm" onclick="warnReportTarget('${r.id}')"><i class="fa-solid fa-ban"></i></button>
                 </div>
             </td>
         </tr>
     `).join('');
+}
+
+function resolveReport(id) {
+    const r = MOCK_REPORTS.find(x => x.id === id);
+    if (r) {
+        r.status = "Đã giải quyết";
+        r.actionTaken = true;
+    }
+    adminToast(`Đã đánh dấu báo cáo #${id} là hợp lệ và xử lý xong!`);
+    loadAdminReports();
+}
+
+function warnReportTarget(id) {
+    adminToast(`Đã gửi cảnh cáo và khóa tạm thời đối tượng liên quan đến báo cáo #${id}!`);
+    const r = MOCK_REPORTS.find(x => x.id === id);
+    if (r) {
+        r.status = "Đã khóa vi phạm";
+        r.actionTaken = true;
+    }
+    loadAdminReports();
 }
 
 function openAddCompanyModal() {

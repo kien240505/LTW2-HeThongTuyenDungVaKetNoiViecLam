@@ -178,22 +178,35 @@ async function handleRecruiterLoginSubmit(e) {
             throw new Error(data.message || data.detail || "Đăng nhập thất bại.");
         }
 
-        if ((data.user.role || '').toLowerCase() === 'candidate') {
-            throw new Error("Tài khoản này là Ứng viên! Vui lòng chọn tài khoản Nhà tuyển dụng.");
-        }
-
         localStorage.setItem('careervibe_token', data.accessToken);
         localStorage.setItem('careervibe_user', JSON.stringify(data.user));
 
         recruiterState.token = data.accessToken;
         recruiterState.user = data.user;
 
+        const role = (data.user.role || '').toLowerCase();
+        if (role === 'admin') {
+            recruiterToast(`Tài khoản Quản trị viên (${data.user.username})! Đang chuyển đến Trang Quản trị...`);
+            setTimeout(() => {
+                window.location.href = 'admin.html';
+            }, 600);
+            return;
+        }
+
+        if (role === 'candidate') {
+            recruiterToast(`Tài khoản Ứng viên (${data.user.username})! Đang chuyển về Trang chủ tìm việc...`);
+            setTimeout(() => {
+                window.location.href = 'index.html';
+            }, 600);
+            return;
+        }
+
         closeRecruiterLoginModal();
         checkRecruiterAuth();
         initTabNavigation();
         loadCategories();
         loadOverviewData();
-        recruiterToast(`Đăng nhập thành công với tài khoản ${data.user.username}!`);
+        recruiterToast(`Đăng nhập thành công với tài khoản Nhà tuyển dụng ${data.user.username}!`);
     } catch (err) {
         if (errBox) {
             errBox.textContent = err.message;
@@ -250,6 +263,7 @@ function switchTab(tab) {
         'overview': 'Tổng quan Tuyển dụng',
         'jobs': 'Tin Tuyển Dụng Của Tôi',
         'applications': 'Hồ Sơ Ứng Viên Nộp',
+        'talent-pool': 'Kho Ứng Viên Tiềm Năng (CV Search)',
         'company': 'Hồ Sơ Doanh Nghiệp Tuyển Dụng'
     };
     document.getElementById('recruiterPageTitle').textContent = titles[tab] || 'Kênh Tuyển Dụng';
@@ -258,6 +272,7 @@ function switchTab(tab) {
     if (tab === 'overview') loadOverviewData();
     if (tab === 'jobs') loadRecruiterJobs();
     if (tab === 'applications') loadRecruiterApplications();
+    if (tab === 'talent-pool') loadTalentPool();
     if (tab === 'company') loadCompanyProfile();
 }
 
@@ -681,6 +696,8 @@ function viewAppDetail(appId) {
     const body = document.getElementById('recruiterAppDetailBody');
     const dateStr = app.appliedAt ? new Date(app.appliedAt).toLocaleString('vi-VN') : 'N/A';
     const hasResume = app.resumeUrl && app.resumeUrl.trim().length > 0;
+    const interviewVal = app.interviewDate ? new Date(app.interviewDate).toISOString().slice(0, 16) : '';
+    const notesVal = app.notes || '';
 
     body.innerHTML = `
         <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:16px; margin-bottom:16px;">
@@ -708,26 +725,43 @@ function viewAppDetail(appId) {
         </div>
 
         <div style="margin-bottom:16px;">
-            <label style="font-size:0.85rem; font-weight:700; display:block; margin-bottom:4px; color:#475569;">Thư giới thiệu (Cover Letter):</label>
-            <div style="background:#fff; border:1px solid #e2e8f0; border-radius:8px; padding:12px; font-size:0.9rem; line-height:1.6; white-space:pre-wrap; color:#334155; min-height:80px;">
+            <label style="font-size:0.85rem; font-weight:700; display:block; margin-bottom:4px; color:#475569;">Thư giới thiệu của ứng viên (Cover Letter):</label>
+            <div style="background:#fff; border:1px solid #e2e8f0; border-radius:8px; padding:12px; font-size:0.9rem; line-height:1.6; white-space:pre-wrap; color:#334155; min-height:60px;">
                 ${escapeHtml(app.coverLetter || 'Không có thư giới thiệu kèm theo.')}
             </div>
         </div>
 
-        <div>
-            <label style="font-size:0.85rem; font-weight:700; display:block; margin-bottom:8px; color:#475569;">Cập nhật tiến trình tuyển dụng:</label>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <button type="button" class="btn-action" style="padding:8px 12px; background:#e0f2fe; color:#0369a1; font-weight:600;" onclick="changeAppStatusModal(${app.id}, 1)">
-                    <i class="fa-solid fa-check"></i> Đã xem hồ sơ
-                </button>
-                <button type="button" class="btn-action" style="padding:8px 12px; background:#ede9fe; color:#6d28d9; font-weight:600;" onclick="changeAppStatusModal(${app.id}, 2)">
-                    <i class="fa-solid fa-calendar-check"></i> Mời phỏng vấn
-                </button>
-                <button type="button" class="btn-action" style="padding:8px 12px; background:#dcfce7; color:#15803d; font-weight:600;" onclick="changeAppStatusModal(${app.id}, 3)">
-                    <i class="fa-solid fa-trophy"></i> Trúng tuyển
-                </button>
-                <button type="button" class="btn-action" style="padding:8px 12px; background:#ffe4e6; color:#be123c; font-weight:600;" onclick="changeAppStatusModal(${app.id}, 4)">
-                    <i class="fa-solid fa-ban"></i> Từ chối
+        <!-- ATS Process Controls: Status + Interview Date + Internal Notes -->
+        <div style="background:#f0f9ff; border:1px solid #bae6fd; border-radius:10px; padding:16px; margin-bottom:16px;">
+            <h4 style="font-size:0.95rem; font-weight:800; color:#0369a1; margin-bottom:12px; display:flex; align-items:center; gap:6px;">
+                <i class="fa-solid fa-calendar-check"></i> Quy trình ATS & Lịch phỏng vấn
+            </h4>
+            
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
+                <div>
+                    <label style="display:block; font-size:0.8rem; font-weight:700; margin-bottom:4px; color:#334155;">Cập nhật trạng thái vòng tuyển:</label>
+                    <select id="modalAppStatus" style="width:100%; padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.85rem; font-weight:600;">
+                        <option value="0" ${app.status === 0 || app.status === 'Submitted' ? 'selected' : ''}>Mới nộp (Chờ duyệt)</option>
+                        <option value="1" ${app.status === 1 || app.status === 'Reviewed' ? 'selected' : ''}>Đã xem hồ sơ</option>
+                        <option value="2" ${app.status === 2 || app.status === 'Interview' ? 'selected' : ''}>Mời phỏng vấn</option>
+                        <option value="3" ${app.status === 3 || app.status === 'Offered' ? 'selected' : ''}>Trúng tuyển (Offered)</option>
+                        <option value="4" ${app.status === 4 || app.status === 'Rejected' ? 'selected' : ''}>Từ chối (Chưa phù hợp)</option>
+                    </select>
+                </div>
+                <div>
+                    <label style="display:block; font-size:0.8rem; font-weight:700; margin-bottom:4px; color:#334155;">Lịch hẹn phỏng vấn (nếu có):</label>
+                    <input type="datetime-local" id="modalAppInterviewDate" value="${interviewVal}" style="width:100%; padding:7px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.85rem;">
+                </div>
+            </div>
+
+            <div style="margin-bottom:12px;">
+                <label style="display:block; font-size:0.8rem; font-weight:700; margin-bottom:4px; color:#334155;">Ghi chú nội bộ / Phản hồi tới ứng viên:</label>
+                <textarea id="modalAppNotes" rows="2" placeholder="Ví dụ: Đã hẹn phỏng vấn kỹ thuật trực tuyến qua Google Meet..." style="width:100%; padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.85rem;">${escapeHtml(notesVal)}</textarea>
+            </div>
+
+            <div style="display:flex; justify-content:flex-end;">
+                <button type="button" class="btn-recruiter-primary" onclick="saveAtsProgress(${app.id})" style="padding:8px 16px; font-size:0.85rem;">
+                    <i class="fa-solid fa-floppy-disk"></i> Lưu cập nhật & Đồng bộ tiến trình
                 </button>
             </div>
         </div>
@@ -736,9 +770,130 @@ function viewAppDetail(appId) {
     document.getElementById('recruiterAppModal').classList.add('active');
 }
 
+async function saveAtsProgress(appId) {
+    const statusVal = document.getElementById('modalAppStatus').value;
+    const status = parseInt(statusVal);
+    const interviewDateInput = document.getElementById('modalAppInterviewDate').value;
+    const interviewDate = interviewDateInput ? new Date(interviewDateInput).toISOString() : null;
+    const notes = document.getElementById('modalAppNotes').value.trim();
+
+    try {
+        await recruiterFetch(`/api/Applications/${appId}/status`, {
+            method: 'PUT',
+            body: JSON.stringify({ status, interviewDate, notes })
+        });
+        recruiterToast("Đã lưu tiến trình ATS & cập nhật trạng thái ứng viên thành công!");
+        closeRecruiterModal('recruiterAppModal');
+        loadRecruiterApplications();
+    } catch (err) {
+        recruiterToast("Cập nhật thất bại: " + err.message, 'error');
+    }
+}
+
 async function changeAppStatusModal(appId, statusCode) {
     await changeAppStatus(appId, statusCode);
     closeRecruiterModal('recruiterAppModal');
+}
+
+// ==========================================================================
+// 3.5. Talent Pool / CV Search (Kho Ứng Viên Tiềm Năng)
+// ==========================================================================
+async function loadTalentPool() {
+    const tbody = document.getElementById('recruiterTalentTableBody');
+    if (tbody) tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:30px;"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải danh sách kho ứng viên tiềm năng...</td></tr>';
+
+    try {
+        const candidates = await recruiterFetch('/api/Profile/search');
+        recruiterState.talentPool = candidates || [];
+        renderTalentPoolTable(recruiterState.talentPool);
+    } catch (err) {
+        if (tbody) tbody.innerHTML = `<tr><td colspan="6" style="color:#ef4444; text-align:center;">Lỗi: ${err.message}</td></tr>`;
+    }
+}
+
+function renderTalentPoolTable(candidates) {
+    const tbody = document.getElementById('recruiterTalentTableBody');
+    if (!tbody) return;
+
+    const countBadge = document.getElementById('talentCountBadge');
+    if (countBadge) countBadge.textContent = `Kho ứng viên: ${candidates.length} người`;
+
+    if (!candidates || candidates.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:30px; color:#64748b;">Chưa tìm thấy ứng viên nào phù hợp với bộ lọc tìm kiếm.</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = candidates.map(c => {
+        const skillsList = (c.skills || '').split(',').map(s => s.trim()).filter(s => s.length > 0);
+        const skillsHtml = skillsList.length > 0
+            ? skillsList.slice(0, 4).map(s => `<span class="skill-chip" style="font-size:0.75rem; background:#f1f5f9; color:#475569; padding:2px 8px; border-radius:4px; border:1px solid #cbd5e1; margin-right:4px;">${escapeHtml(s)}</span>`).join('')
+            : '<span style="color:#94a3b8; font-size:0.75rem;">Chưa cập nhật kỹ năng</span>';
+
+        let statusBadge = '<span class="badge" style="background:#ecfdf5; color:#15803d; border:1px solid #86efac;">🟢 Đang tìm việc</span>';
+        if (c.jobSearchStatus === 'Sẵn sàng nhận cơ hội mới') {
+            statusBadge = '<span class="badge" style="background:#fefce8; color:#a16207; border:1px solid #fde047;">🟡 Sẵn sàng nhận cơ hội</span>';
+        } else if (c.jobSearchStatus === 'Tạm thời không tìm việc') {
+            statusBadge = '<span class="badge" style="background:#f1f5f9; color:#64748b; border:1px solid #cbd5e1;">⚪ Tạm thời không tìm việc</span>';
+        }
+
+        const expText = c.experienceYears !== null ? `${c.experienceYears} năm kinh nghiệm` : 'Chưa cập nhật';
+        const hasResume = c.resumeUrl && c.resumeUrl.trim().length > 0;
+
+        return `
+            <tr>
+                <td>
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <div style="width:36px; height:36px; border-radius:50%; background:#e0e7ff; color:#4338ca; font-weight:800; display:flex; align-items:center; justify-content:center; font-size:0.9rem;">
+                            ${(c.fullName || c.username || 'U')[0].toUpperCase()}
+                        </div>
+                        <div>
+                            <div style="font-weight:700; color:#0f172a;">${escapeHtml(c.fullName || c.username)}</div>
+                            <div style="font-size:0.75rem; color:#64748b;">
+                                ${c.email ? `<i class="fa-solid fa-envelope"></i> ${escapeHtml(c.email)}` : ''}
+                                ${c.phone ? ` • <i class="fa-solid fa-phone"></i> ${escapeHtml(c.phone)}` : ''}
+                            </div>
+                        </div>
+                    </div>
+                </td>
+                <td>${statusBadge}</td>
+                <td><span style="font-size:0.85rem; font-weight:600; color:#334155;">${expText}</span></td>
+                <td><div style="display:flex; flex-wrap:wrap; gap:4px;">${skillsHtml}</div></td>
+                <td><span style="font-size:0.85rem; color:#64748b;"><i class="fa-solid fa-location-dot"></i> ${escapeHtml(c.address || 'Toàn quốc')}</span></td>
+                <td>
+                    <div style="display:flex; gap:6px;">
+                        ${hasResume ? `
+                            <a href="${escapeHtml(c.resumeUrl)}" target="_blank" class="btn-recruiter-primary" style="padding:5px 10px; font-size:0.75rem; text-decoration:none;" title="Xem CV ứng viên">
+                                <i class="fa-solid fa-file-pdf"></i> Xem CV
+                            </a>
+                        ` : `
+                            <button class="btn-recruiter-primary" style="padding:5px 10px; font-size:0.75rem; opacity:0.6; cursor:not-allowed;" title="Ứng viên chưa tải lên CV file">
+                                Chưa có CV
+                            </button>
+                        `}
+                    </div>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+function filterTalentPool() {
+    const q = (document.getElementById('talentSearchKeyword')?.value || '').toLowerCase().trim();
+    const st = document.getElementById('talentFilterStatus')?.value || '';
+
+    const filtered = (recruiterState.talentPool || []).filter(c => {
+        const matchesQuery = !q ||
+            (c.fullName || '').toLowerCase().includes(q) ||
+            (c.skills || '').toLowerCase().includes(q) ||
+            (c.address || '').toLowerCase().includes(q) ||
+            (c.introduction || '').toLowerCase().includes(q);
+
+        const matchesStatus = !st || (c.jobSearchStatus || 'Đang tìm việc') === st;
+
+        return matchesQuery && matchesStatus;
+    });
+
+    renderTalentPoolTable(filtered);
 }
 
 // ==========================================================================
@@ -758,8 +913,19 @@ async function loadCompanyProfile() {
             document.getElementById('recCompPhone').value = company.phone || '';
             document.getElementById('recCompAddress').value = company.address || '';
             document.getElementById('recCompDesc').value = company.description || '';
+            if (document.getElementById('recCompLicenseUrl')) {
+                document.getElementById('recCompLicenseUrl').value = company.businessLicenseUrl || '';
+            }
+
+            const badgeWrap = document.getElementById('compVerifyBadgeWrap');
+            if (badgeWrap) {
+                if (company.isVerified) {
+                    badgeWrap.innerHTML = '<span class="badge" style="background:#dcfce7; color:#15803d; padding:6px 14px; border-radius:999px; font-weight:800;"><i class="fa-solid fa-circle-check"></i> Doanh nghiệp đã được xác thực uy tín</span>';
+                } else {
+                    badgeWrap.innerHTML = '<span class="badge" style="background:#fef3c7; color:#b45309; padding:6px 14px; border-radius:999px; font-weight:700;"><i class="fa-solid fa-clock"></i> Đang chờ xác thực giấy phép</span>';
+                }
+            }
         } else {
-            // Recruiter chưa tạo công ty
             recruiterState.myCompany = null;
             document.getElementById('recCompId').value = '';
             document.getElementById('recCompName').value = '';
@@ -775,6 +941,30 @@ async function loadCompanyProfile() {
     }
 }
 
+async function handleCompLicenseUpload(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+        recruiterToast("Đang tải giấy phép kinh doanh lên...", "info");
+        const res = await fetch('/api/Files/upload', {
+            method: 'POST',
+            body: formData
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Tải file thất bại');
+
+        const licenseUrl = data.fileUrl || data.relativePath;
+        document.getElementById('recCompLicenseUrl').value = licenseUrl;
+        recruiterToast("Tải giấy phép thành công! Hãy nhấn 'Lưu hồ sơ doanh nghiệp'.");
+    } catch (err) {
+        recruiterToast("Lỗi upload: " + err.message, "error");
+    }
+}
+
 async function handleRecruiterCompanySubmit(e) {
     e.preventDefault();
     const id = document.getElementById('recCompId').value;
@@ -785,6 +975,7 @@ async function handleRecruiterCompanySubmit(e) {
     const phone = document.getElementById('recCompPhone').value.trim();
     const address = document.getElementById('recCompAddress').value.trim();
     const description = document.getElementById('recCompDesc').value.trim();
+    const businessLicenseUrl = document.getElementById('recCompLicenseUrl')?.value.trim() || '';
 
     const payload = {
         name,
@@ -793,7 +984,8 @@ async function handleRecruiterCompanySubmit(e) {
         email,
         phone,
         address,
-        description
+        description,
+        businessLicenseUrl
     };
 
     try {
@@ -802,7 +994,7 @@ async function handleRecruiterCompanySubmit(e) {
             body: JSON.stringify(payload)
         });
         recruiterState.myCompany = saved;
-        recruiterToast("Đã lưu thông tin công ty của bạn thành công!");
+        recruiterToast("Đã lưu thông tin công ty và giấy phép kinh doanh thành công!");
         loadCompanyProfile();
     } catch (err) {
         recruiterToast(err.message, 'error');

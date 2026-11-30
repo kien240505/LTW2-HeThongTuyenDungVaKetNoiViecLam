@@ -48,6 +48,10 @@
                     <i class="fa-solid fa-paper-plane"></i>
                     <span>Đơn ứng tuyển</span>
                 </li>
+                <li class="sidebar-item" data-tab="reports">
+                    <i class="fa-solid fa-shield-halved"></i>
+                    <span>Kiểm duyệt & Báo cáo</span>
+                </li>
 
                 <li class="sidebar-label">Hệ thống & Dữ liệu</li>
                 <li class="sidebar-item" data-tab="users">
@@ -242,11 +246,45 @@
                                     <th>Trụ sở</th>
                                     <th>Email liên hệ</th>
                                     <th>Đang tuyển</th>
+                                    <th>Xác thực uy tín</th>
                                     <th>Thao tác</th>
                                 </tr>
                             </thead>
                             <tbody id="adminCompaniesTableBody">
                                 <!-- Dynamic -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3.5. VIEW: MODERATION & REPORTS -->
+            <div id="view-reports" class="admin-view" style="display:none;">
+                <div class="admin-card">
+                    <div class="admin-card-header">
+                        <div>
+                            <h3 style="margin:0;"><i class="fa-solid fa-shield-halved" style="color:#0ea5e9;"></i> Kiểm duyệt Nội dung & Xử lý Báo cáo vi phạm</h3>
+                            <p style="color:#64748b; font-size:0.85rem; margin-top:4px;">Theo dõi phản hồi từ ứng viên và kiểm soát chất lượng tin tuyển dụng, doanh nghiệp</p>
+                        </div>
+                        <button class="btn btn-primary" onclick="loadAdminReports()" style="background:#0ea5e9; color:#fff; border:none; padding:8px 16px; border-radius:8px; font-weight:600; cursor:pointer;">
+                            <i class="fa-solid fa-rotate"></i> Làm mới danh sách
+                        </button>
+                    </div>
+                    <div class="admin-table-wrapper">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>Mã báo cáo</th>
+                                    <th>Đối tượng bị báo cáo</th>
+                                    <th>Lý do vi phạm</th>
+                                    <th>Người báo cáo</th>
+                                    <th>Thời gian</th>
+                                    <th>Trạng thái xử lý</th>
+                                    <th>Hành động</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminReportsTableBody">
+                                <!-- Dynamic Reports -->
                             </tbody>
                         </table>
                     </div>
@@ -525,6 +563,6 @@
     <div id="adminToastContainer" style="position:fixed; bottom:24px; right:24px; display:flex; flex-direction:column; gap:8px; z-index:99999;"></div>
 
     <!-- Admin Logic JS -->
-    <script src="js/admin.js"></script>
+    <script src="js/admin.js?v=4.0"></script>
 </body>
 </html>
