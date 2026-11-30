@@ -18,5 +18,9 @@ public class CandidateProfile
 
     public int? ExperienceYears { get; set; }
 
+    public string? JobSearchStatus { get; set; } = "Đang tìm việc";
+
+    public string? Skills { get; set; } = "C#, React, SQL Server";
+
     public User? User { get; set; }
 }

@@ -6,12 +6,20 @@ public class CandidateProfileResponseDto
 {
     public int Id { get; set; }
     public int UserId { get; set; }
+    public string Username { get; set; } = string.Empty;
+    public string Email { get; set; } = string.Empty;
     public string FullName { get; set; } = string.Empty;
     public string Phone { get; set; } = string.Empty;
     public string Address { get; set; } = string.Empty;
     public string Avatar { get; set; } = string.Empty;
     public string Introduction { get; set; } = string.Empty;
     public int? ExperienceYears { get; set; }
+    public string ResumeUrl { get; set; } = string.Empty;
+    public string Role { get; set; } = "Candidate";
+    public string JobSearchStatus { get; set; } = "Đang tìm việc";
+    public string Skills { get; set; } = "C#, React, SQL Server";
+    public int AppliedJobsCount { get; set; }
+    public DateTime CreatedAt { get; set; }
 }
 
 public class CandidateProfileUpsertDto
@@ -20,7 +28,6 @@ public class CandidateProfileUpsertDto
     [StringLength(100)]
     public string FullName { get; set; } = string.Empty;
 
-    [Phone(ErrorMessage = "Số điện thoại không hợp lệ")]
     [StringLength(20)]
     public string Phone { get; set; } = string.Empty;
 
@@ -34,5 +41,10 @@ public class CandidateProfileUpsertDto
 
     [Range(0, 50, ErrorMessage = "Số năm kinh nghiệm từ 0 đến 50")]
     public int? ExperienceYears { get; set; }
-}
 
+    public string? ResumeUrl { get; set; }
+
+    public string? JobSearchStatus { get; set; }
+
+    public string? Skills { get; set; }
+}
