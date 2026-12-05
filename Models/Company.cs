@@ -24,5 +24,7 @@ public class Company
 
     public string? BusinessLicenseUrl { get; set; }
 
+    public string? MediaGalleryUrls { get; set; }
+
     public ICollection<Job> Jobs { get; set; } = new List<Job>();
 }

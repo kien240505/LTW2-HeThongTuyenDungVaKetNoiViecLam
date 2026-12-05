@@ -20,6 +20,13 @@ public class AppDbContext : DbContext
     public DbSet<User> Users => Set<User>();
     public DbSet<CandidateProfile> CandidateProfiles => Set<CandidateProfile>();
     public DbSet<JobCategory> JobCategories => Set<JobCategory>();
+    public DbSet<ViolationReport> ViolationReports => Set<ViolationReport>();
+    public DbSet<MasterDataItem> MasterDataItems => Set<MasterDataItem>();
+    public DbSet<CandidateCv> CandidateCvs => Set<CandidateCv>();
+    public DbSet<ApplicationMessage> ApplicationMessages => Set<ApplicationMessage>();
+    public DbSet<SubscriptionPlan> SubscriptionPlans => Set<SubscriptionPlan>();
+    public DbSet<CompanySubscription> CompanySubscriptions => Set<CompanySubscription>();
+    public DbSet<UnlockedCandidate> UnlockedCandidates => Set<UnlockedCandidate>();
 
     public static ApplicationStatus ParseStatus(string? val)
     {

@@ -38,6 +38,12 @@ public class Job
 
     public bool IsActive { get; set; }
 
+    public bool IsBoosted { get; set; } = false;
+
+    public bool IsUrgent { get; set; } = false;
+
+    public int ViewCount { get; set; } = 0;
+
     // Quan hệ với Company
     public Company? Company { get; set; }
 
