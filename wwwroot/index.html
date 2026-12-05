@@ -46,6 +46,23 @@
                     <a href="login.html?tab=register" class="btn btn-primary btn-sm" style="text-decoration:none;">Đăng ký</a>
                 </div>
 
+                <!-- Notification Bell (Logged in) -->
+                <div id="navNotificationWrap" style="position:relative; display:none;">
+                    <button type="button" onclick="toggleNotificationsDropdown(event)" style="position:relative; width:38px; height:38px; border-radius:50%; border:1px solid var(--border-light); background:#fff; color:var(--text-primary); cursor:pointer; display:flex; align-items:center; justify-content:center;" title="Thông báo của tôi">
+                        <i class="fa-regular fa-bell"></i>
+                        <span id="navNotifBadge" style="display:none; position:absolute; top:-4px; right:-4px; background:#e11d48; color:#fff; font-size:0.65rem; font-weight:800; padding:1px 5px; border-radius:999px; border:2px solid #fff;">0</span>
+                    </button>
+                    <div id="navNotifDropdown" class="user-dropdown" style="width:320px; right:0; padding:0; overflow:hidden;">
+                        <div style="padding:12px 14px; border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; background:#f8fafc;">
+                            <strong style="font-size:0.88rem; color:#0f172a;"><i class="fa-solid fa-bell" style="color:var(--primary);"></i> Thông báo mới</strong>
+                            <button type="button" onclick="markAllNotifsRead()" style="background:none; border:none; font-size:0.75rem; color:var(--primary); font-weight:600; cursor:pointer;">Đã đọc hết</button>
+                        </div>
+                        <div id="navNotifList" style="max-height:300px; overflow-y:auto; padding:8px;">
+                            <div style="text-align:center; padding:16px; color:#64748b; font-size:0.82rem;">Chưa có thông báo mới.</div>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Logged In User Menu -->
                 <div id="navUserMenu" class="user-profile-menu" style="display: none;">
                     <div id="userBtn" class="user-btn">
@@ -199,6 +216,35 @@
                     <button class="tab-btn" onclick="switchJobFilterTab(this, 'Thực tập sinh')">Thực tập sinh</button>
                     <button class="tab-btn" id="tabFavJobs" onclick="showFavoriteJobsTab(this)" style="color:#e11d48;"><i class="fa-solid fa-heart"></i> Đã lưu (<span id="tabFavCount">0</span>)</button>
                 </div>
+            </div>
+
+            <!-- Advanced Multi-Criteria Filter Bar -->
+            <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; background:#fff; padding:12px 16px; border-radius:12px; border:1px solid var(--border-light); margin-bottom:20px;">
+                <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+                    <select id="filterSalary" onchange="applyClientJobFilter()" style="padding:7px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.84rem; color:#334155; background:#f8fafc;">
+                        <option value="">💰 Tất cả mức lương</option>
+                        <option value="under15">Dưới 15 Triệu</option>
+                        <option value="15to30">15 - 30 Triệu</option>
+                        <option value="over30">Trên 30 Triệu</option>
+                    </select>
+                    <select id="filterExpLevel" onchange="applyClientJobFilter()" style="padding:7px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.84rem; color:#334155; background:#f8fafc;">
+                        <option value="">🎓 Tất cả cấp bậc</option>
+                        <option value="thực tập">Thực tập sinh / Intern</option>
+                        <option value="fresher">Fresher / Dưới 1 năm</option>
+                        <option value="junior">Junior (1 - 2 năm)</option>
+                        <option value="middle">Middle (2 - 4 năm)</option>
+                        <option value="senior">Senior / Lead</option>
+                    </select>
+                    <select id="filterPostedDays" onchange="applyClientJobFilter()" style="padding:7px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.84rem; color:#334155; background:#f8fafc;">
+                        <option value="">🕒 Mọi ngày đăng</option>
+                        <option value="1">24 giờ qua</option>
+                        <option value="7">7 ngày qua</option>
+                        <option value="30">30 ngày qua</option>
+                    </select>
+                </div>
+                <button type="button" class="btn btn-outline btn-sm" onclick="subscribeJobAlert()" style="border-color:#4f46e5; color:#4f46e5; font-weight:600;">
+                    <i class="fa-regular fa-bell"></i> Đăng ký nhận thông báo việc phù hợp
+                </button>
             </div>
 
             <!-- Jobs Grid -->
@@ -520,6 +566,13 @@
                         </div>
                     </div>
 
+                    <div id="applyMultiCvBox" class="form-group" style="display:none;">
+                        <label class="form-label">Chọn phiên bản CV đã lưu</label>
+                        <select id="applyCvSelect" class="form-control" onchange="onApplyCvSelectChange(this.value)">
+                            <option value="">-- Dùng CV mặc định hoặc tải lên bên dưới --</option>
+                        </select>
+                    </div>
+
                     <div id="applyUploadContainer" class="form-group">
                         <label class="form-label">Tải lên tập tin CV (PDF, DOCX, Ảnh...)</label>
                         <input type="file" id="applyResumeFile" class="form-control" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg">
@@ -527,8 +580,27 @@
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label">Thư giới thiệu (Cover Letter)</label>
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:8px; flex-wrap:wrap;">
+                            <label class="form-label" style="margin-bottom:0;">Thư giới thiệu (Cover Letter)</label>
+                            <select id="applyCoverTemplate" onchange="applyCoverLetterTemplate(this.value)" style="padding:4px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.76rem; color:#4f46e5; font-weight:600; background:#eef2ff;">
+                                <option value="">✨ Chọn mẫu thư giới thiệu nhanh</option>
+                                <option value="fresher">Mẫu 1: Sinh viên / Fresher nhiệt huyết</option>
+                                <option value="dev">Mẫu 2: Kỹ sư / Developer có kinh nghiệm</option>
+                                <option value="pro">Mẫu 3: Chuyên viên / Quản lý dự án</option>
+                            </select>
+                        </div>
                         <textarea id="applyCoverLetter" class="form-control" placeholder="Viết đôi dòng giới thiệu bản thân và lý do bạn muốn ứng tuyển vị trí này..."></textarea>
+                    </div>
+
+                    <!-- AI CV Reviewer Box -->
+                    <div style="background:#f5f3ff; border:1px solid #ddd6fe; border-radius:8px; padding:10px 12px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                            <span style="font-size:0.8rem; font-weight:700; color:#5b21b6;"><i class="fa-solid fa-wand-magic-sparkles"></i> Kiểm tra độ phù hợp trước khi nộp</span>
+                            <button type="button" class="btn btn-sm" onclick="runCandidateAiCvReview()" style="background:#7c3aed; color:#fff; border:none; font-size:0.75rem; padding:4px 10px;">
+                                AI Đánh giá CV với JD
+                            </button>
+                        </div>
+                        <div id="aiReviewResultBox" style="display:none; margin-top:8px; font-size:0.8rem; color:#334155;"></div>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -552,12 +624,6 @@
                     <button id="authRegisterTabBtn" class="auth-tab-btn" onclick="switchAuthTab('register')">Đăng ký mới</button>
                 </div>
 
-                <!-- Role Routing Note -->
-                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 12px; margin-bottom: 14px; font-size: 0.78rem; color: #475569; display: flex; align-items: center; justify-content: space-between;">
-                    <span><i class="fa-solid fa-route" style="color:var(--primary);"></i> Tự động chuyển trang theo vai trò</span>
-                    <a href="login.html" style="color:var(--primary); font-weight:700; text-decoration:none;">Trang đăng nhập &rarr;</a>
-                </div>
-
                 <!-- Login Form -->
                 <form id="loginForm" onsubmit="handleLoginSubmit(event)">
                     <div class="form-group">
@@ -579,9 +645,12 @@
                         <div style="position: absolute; inset: 0; display: flex; align-items: center;"><div style="width: 100%; border-top: 1px solid #e2e8f0;"></div></div>
                         <span style="position: relative; background: #fff; padding: 0 10px; font-size: 0.76rem; color: #64748b; font-weight: 600;">HOẶC TIẾP TỤC VỚI</span>
                     </div>
-                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;">
+                    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;">
                         <button type="button" class="btn btn-outline btn-sm" onclick="socialLogin('Google')" style="display:flex; align-items:center; justify-content:center; gap:6px; font-size:0.8rem; font-weight:600; padding:8px 4px;" title="Đăng nhập với Google">
                             <i class="fa-brands fa-google" style="color:#ea4335;"></i> Google
+                        </button>
+                        <button type="button" class="btn btn-outline btn-sm" onclick="socialLogin('Apple')" style="display:flex; align-items:center; justify-content:center; gap:6px; font-size:0.8rem; font-weight:600; padding:8px 4px;" title="Đăng nhập với Apple">
+                            <i class="fa-brands fa-apple" style="color:#0f172a;"></i> Apple
                         </button>
                         <button type="button" class="btn btn-outline btn-sm" onclick="socialLogin('LinkedIn')" style="display:flex; align-items:center; justify-content:center; gap:6px; font-size:0.8rem; font-weight:600; padding:8px 4px;" title="Đăng nhập với LinkedIn">
                             <i class="fa-brands fa-linkedin" style="color:#0a66c2;"></i> LinkedIn
@@ -590,6 +659,9 @@
                             <i class="fa-brands fa-github" style="color:#181717;"></i> GitHub
                         </button>
                     </div>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="openOtpLoginPrompt()" style="width:100%; margin-top:8px; border-color:#10b981; color:#059669; font-weight:600;">
+                        <i class="fa-solid fa-mobile-screen-button"></i> Đăng nhập bằng Số điện thoại (OTP)
+                    </button>
                 </div>
 
                 <!-- Register Form -->
@@ -601,6 +673,10 @@
                     <div class="form-group">
                         <label class="form-label">Địa chỉ Email</label>
                         <input type="email" id="regEmail" class="form-control" required placeholder="email@gmail.com">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Số điện thoại</label>
+                        <input type="tel" id="regPhone" class="form-control" required placeholder="Ví dụ: 0912345678" pattern="[0-9+\-\s]{8,15}" title="Nhập số điện thoại hợp lệ (8 - 15 chữ số)">
                     </div>
                     <div class="form-group">
                         <label class="form-label">Mật khẩu</label>
@@ -783,6 +859,6 @@
     </footer>
 
     <!-- App JavaScript -->
-    <script src="js/app.js?v=4.0"></script>
+    <script src="js/app.js?v=5.2"></script>
 </body>
 </html>

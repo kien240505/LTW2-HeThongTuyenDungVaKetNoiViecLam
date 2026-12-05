@@ -3,7 +3,26 @@
  * Single Page Application JavaScript Controller
  */
 
+function getUserScopedKey(prefix) {
+    const u = state.currentUser;
+    if (!u) return `${prefix}_guest`;
+    const uid = u.id || u.username || u.email || 'guest';
+    return `${prefix}_${String(uid).toLowerCase()}`;
+}
+
 // Application State
+const DEFAULT_CV_TEMPLATE = {
+    themeColor: "#4f46e5",
+    avatar: "",
+    fullName: "Nguyễn Văn Anh",
+    title: "Senior Fullstack .NET & React Engineer",
+    email: "vananh.nguyen@email.com",
+    phone: "0912 345 678",
+    address: "Hà Nội, Việt Nam",
+    portfolio: "linkedin.com/in/vananh-dev",
+    summary: "Kỹ sư phần mềm với hơn 4 năm kinh nghiệm phát triển hệ thống web quy mô lớn bằng ASP.NET Core và React. Đam mê thiết kế kiến trúc Microservices sạch sẽ, hiệu năng cao và giải quyết các bài toán kỹ thuật phức tạp."
+};
+
 const state = {
     currentUser: null,
     token: null,
@@ -12,17 +31,8 @@ const state = {
     categories: [],
     activeTab: 'all',
     currentJobDetail: null,
-    favoriteJobIds: JSON.parse(localStorage.getItem('careervibe_favorites') || '[]'),
-    cvData: {
-        themeColor: "#4f46e5",
-        avatar: "",
-        fullName: "Nguyễn Văn Anh",
-        title: "Senior Fullstack .NET & React Engineer",
-        email: "vananh.nguyen@email.com",
-        phone: "0912 345 678",
-        address: "Hà Nội, Việt Nam",
-        portfolio: "linkedin.com/in/vananh-dev",
-        summary: "Kỹ sư phần mềm với hơn 4 năm kinh nghiệm phát triển hệ thống web quy mô lớn bằng ASP.NET Core và React. Đam mê thiết kế kiến trúc Microservices sạch sẽ, hiệu năng cao và giải quyết các bài toán kỹ thuật phức tạp.",
+    favoriteJobIds: [],
+    cvData: { ...DEFAULT_CV_TEMPLATE,
         experiences: [
             {
                 title: "Senior Software Engineer",
@@ -189,16 +199,38 @@ function loadSavedAuth() {
     } catch (e) {
         console.error("Failed to parse saved auth", e);
     }
+    reloadUserScopedState();
 }
 
-// Load CV from localStorage
+function reloadUserScopedState() {
+    try {
+        state.favoriteJobIds = JSON.parse(localStorage.getItem(getUserScopedKey('careervibe_favorites')) || '[]');
+    } catch (e) {
+        state.favoriteJobIds = [];
+    }
+    loadSavedCV();
+    updateFavoritesUI();
+    if (state.jobs && state.jobs.length > 0) {
+        renderJobsList(state.jobs);
+    }
+}
+
+// Load CV from localStorage (scoped per account)
 function loadSavedCV() {
     try {
-        const savedCV = localStorage.getItem('careervibe_cv');
+        const savedCV = localStorage.getItem(getUserScopedKey('careervibe_cv'));
         if (savedCV) {
             state.cvData = JSON.parse(savedCV);
-            populateCVForm();
+        } else {
+            state.cvData = {
+                ...state.cvData,
+                fullName: state.currentUser ? (state.currentUser.username || '') : DEFAULT_CV_TEMPLATE.fullName,
+                email: state.currentUser ? (state.currentUser.email || '') : DEFAULT_CV_TEMPLATE.email,
+                phone: state.currentUser ? (state.currentUser.phoneNumber || '') : DEFAULT_CV_TEMPLATE.phone
+            };
         }
+        populateCVForm();
+        renderCVPreview();
     } catch (e) {
         console.error("Failed to load saved CV", e);
     }
@@ -237,9 +269,17 @@ function updateNavAuthUI() {
 
         recruiterLinks.forEach(el => el.style.display = (isRecruiter || isAdmin) ? 'flex' : 'none');
         adminLinks.forEach(el => el.style.display = isAdmin ? 'flex' : 'none');
+
+        const notifWrap = document.getElementById('navNotificationWrap');
+        if (notifWrap) {
+            notifWrap.style.display = 'block';
+            loadCandidateNotifications();
+        }
     } else {
         if (authActions) authActions.style.display = 'flex';
         if (userMenu) userMenu.style.display = 'none';
+        const notifWrap = document.getElementById('navNotificationWrap');
+        if (notifWrap) notifWrap.style.display = 'none';
         recruiterLinks.forEach(el => el.style.display = 'none');
         adminLinks.forEach(el => el.style.display = 'none');
     }
@@ -349,8 +389,11 @@ function renderJobsList(jobs) {
             ? `<a href="company-detail.html?id=${job.companyId}" title="Xem trang công ty ${escapeHtml(job.companyName)}">${logoHtml}</a>`
             : logoHtml;
 
+        const urgentTag = job.isUrgent ? `<span style="background:#ffe4e6; color:#e11d48; font-size:0.7rem; font-weight:800; padding:2px 7px; border-radius:999px; margin-left:6px;"><i class="fa-solid fa-fire"></i> HOT</span>` : '';
+        const boostTag = job.isBoosted ? `<span style="background:#f5f3ff; color:#7c3aed; font-size:0.7rem; font-weight:800; padding:2px 7px; border-radius:999px; margin-left:4px;"><i class="fa-solid fa-rocket"></i> Nổi bật</span>` : '';
+
         return `
-            <div class="job-card" data-id="${job.id}">
+            <div class="job-card" data-id="${job.id}" style="${job.isBoosted ? 'border-color:#c4b5fd; box-shadow:0 4px 18px rgba(124, 58, 237, 0.08);' : ''}">
                 <div>
                     <div class="job-card-top">
                         <div class="company-logo">
@@ -358,7 +401,7 @@ function renderJobsList(jobs) {
                         </div>
                         <div class="job-main-info">
                             <div class="job-title-row">
-                                <a class="job-title-link" onclick="openJobDetail(${job.id})" title="${escapeHtml(job.title)}">${escapeHtml(job.title)}</a>
+                                <a class="job-title-link" onclick="openJobDetail(${job.id})" title="${escapeHtml(job.title)}">${escapeHtml(job.title)}${urgentTag}${boostTag}</a>
                                 <button class="btn-fav ${isFav ? 'active' : ''}" onclick="toggleFavoriteJob(${job.id}, event)" title="${isFav ? 'Bỏ lưu việc làm' : 'Lưu việc làm yêu thích'}">
                                     <i class="${isFav ? 'fa-solid' : 'fa-regular'} fa-heart"></i>
                                 </button>
@@ -607,10 +650,10 @@ function openApplyModal(jobId, jobTitle) {
     document.getElementById('applyJobId').value = jobId;
     document.getElementById('applyJobTitleText').textContent = jobTitle;
 
-    // Prefill with stored candidate info or logged in user
-    const savedName = localStorage.getItem('careervibe_candidate_name');
-    const savedEmail = localStorage.getItem('careervibe_candidate_email');
-    const savedPhone = localStorage.getItem('careervibe_candidate_phone');
+    // Prefill with stored candidate info or logged in user (scoped per account)
+    const savedName = localStorage.getItem(getUserScopedKey('careervibe_candidate_name'));
+    const savedEmail = localStorage.getItem(getUserScopedKey('careervibe_candidate_email'));
+    const savedPhone = localStorage.getItem(getUserScopedKey('careervibe_candidate_phone'));
 
     if (state.currentUser) {
         document.getElementById('applyFullName').value = savedName || state.currentUser.username || '';
@@ -620,11 +663,11 @@ function openApplyModal(jobId, jobTitle) {
         document.getElementById('applyEmail').value = savedEmail || state.cvData.email || '';
     }
     const phoneInput = document.getElementById('applyPhone');
-    if (phoneInput) phoneInput.value = savedPhone || state.cvData.phone || '';
+    if (phoneInput) phoneInput.value = savedPhone || (state.currentUser?.phoneNumber) || state.cvData.phone || '';
 
-    // Check if there is already a saved CV in localStorage
-    const savedCvUrl = localStorage.getItem('careervibe_saved_cv_url');
-    const savedCvName = localStorage.getItem('careervibe_saved_cv_name');
+    // Check if there is already a saved CV in localStorage for this account
+    const savedCvUrl = localStorage.getItem(getUserScopedKey('careervibe_saved_cv_url'));
+    const savedCvName = localStorage.getItem(getUserScopedKey('careervibe_saved_cv_name'));
     const existingBox = document.getElementById('applyExistingCvBox');
     const uploadContainer = document.getElementById('applyUploadContainer');
 
@@ -638,7 +681,91 @@ function openApplyModal(jobId, jobTitle) {
         if (uploadContainer) uploadContainer.style.display = 'block';
     }
 
+    // Load multiple CVs if logged in
+    loadApplyMultiCvs();
+
     openModal('applyModal');
+}
+
+async function loadApplyMultiCvs() {
+    const box = document.getElementById('applyMultiCvBox');
+    const select = document.getElementById('applyCvSelect');
+    if (!box || !select || !state.token) {
+        if (box) box.style.display = 'none';
+        return;
+    }
+
+    try {
+        const cvs = await apiFetch('/api/Profile/cvs');
+        if (cvs && cvs.length > 0) {
+            box.style.display = 'block';
+            select.innerHTML = '<option value="">-- Chọn phiên bản CV hoặc tải mới bên dưới --</option>' +
+                cvs.map(cv => `<option value="${escapeHtml(cv.fileUrl)}" ${cv.isDefault ? 'selected' : ''}>${escapeHtml(cv.title)}${cv.isDefault ? ' (Mặc định)' : ''}</option>`).join('');
+
+            const defCv = cvs.find(c => c.isDefault) || cvs[0];
+            if (defCv) {
+                onApplyCvSelectChange(defCv.fileUrl, defCv.title);
+            }
+        } else {
+            box.style.display = 'none';
+        }
+    } catch (e) {
+        box.style.display = 'none';
+    }
+}
+
+function onApplyCvSelectChange(url, titleOpt) {
+    const existingBox = document.getElementById('applyExistingCvBox');
+    const nameText = document.getElementById('applySavedCvNameText');
+    const uploadContainer = document.getElementById('applyUploadContainer');
+
+    if (url) {
+        localStorage.setItem(getUserScopedKey('careervibe_saved_cv_url'), url);
+        const name = titleOpt || url.split('/').pop();
+        localStorage.setItem(getUserScopedKey('careervibe_saved_cv_name'), name);
+        if (existingBox) existingBox.style.display = 'block';
+        if (nameText) nameText.textContent = name;
+        if (uploadContainer) uploadContainer.style.display = 'none';
+    }
+}
+
+function applyCoverLetterTemplate(tpl) {
+    const box = document.getElementById('applyCoverLetter');
+    if (!box || !tpl) return;
+    const jobTitle = document.getElementById('applyJobTitleText')?.textContent || 'vị trí đang tuyển';
+    const templates = {
+        fresher: `Kính gửi Bộ phận Tuyển dụng,\n\nTôi rất ấn tượng với môi trường chuyên nghiệp của Quý công ty và mong muốn ứng tuyển vị trí ${jobTitle}. Với nền tảng kiến thức vững chắc, tinh thần ham học hỏi và sự nhiệt huyết, tôi tin mình có thể nhanh chóng hòa nhập và đóng góp tích cực cho đội ngũ.\n\nTrân trọng!`,
+        dev: `Kính gửi Anh/Chị HR & Technical Lead,\n\nTôi có kinh nghiệm thực chiến trong việc phát triển và tối ưu các hệ thống phần mềm. Tôi rất quan tâm đến cơ hội tại vị trí ${jobTitle} và đính kèm CV chi tiết về các dự án đã triển khai. Rất mong có cơ hội trao đổi thêm trong buổi phỏng vấn.\n\nTrân trọng!`,
+        pro: `Kính gửi Ban Tuyển dụng,\n\nVới kinh nghiệm chuyên môn và khả năng phối hợp giải quyết vấn đề hiệu quả, tôi tự tin đáp ứng tốt các yêu cầu ở vị trí ${jobTitle}. Tôi rất mong được đóng góp vào các mục tiêu tăng trưởng sắp tới của Quý công ty.\n\nTrân trọng!`
+    };
+    box.value = templates[tpl] || '';
+}
+
+async function runCandidateAiCvReview() {
+    const jobId = parseInt(document.getElementById('applyJobId')?.value || '0');
+    const coverLetter = document.getElementById('applyCoverLetter')?.value.trim() || '';
+    const box = document.getElementById('aiReviewResultBox');
+    if (!jobId || !box) return;
+
+    box.style.display = 'block';
+    box.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> AI đang chấm điểm CV & Thư giới thiệu của bạn với JD...';
+
+    try {
+        const candidateSkills = (state.cvData?.skills || []).join(', ');
+        const res = await apiFetch('/api/Ai/review-cv', {
+            method: 'POST',
+            body: JSON.stringify({ jobId, candidateSkills, coverLetter })
+        });
+        box.innerHTML = `
+            <div><strong>🎯 Điểm tương thích dự kiến: <span style="color:#059669;">${res.score}%</span></strong></div>
+            ${res.missingSkills && res.missingSkills.length > 0 ? `<div style="color:#b45309; margin-top:3px;"><strong>Kỹ năng cần bổ sung:</strong> ${escapeHtml(res.missingSkills.join(', '))}</div>` : ''}
+            <ul style="margin:4px 0 0 16px; padding:0;">
+                ${(res.suggestions || []).map(s => `<li>${escapeHtml(s)}</li>`).join('')}
+            </ul>
+        `;
+    } catch (err) {
+        box.innerHTML = `<span style="color:#ef4444;">Lỗi: ${escapeHtml(err.message)}</span>`;
+    }
 }
 
 async function handleApplySubmit(e) {
@@ -668,9 +795,9 @@ async function handleApplySubmit(e) {
             });
             resumeUrl = uploadRes.fileUrl || uploadRes.relativePath;
 
-            // Save CV into localStorage for re-using across multiple jobs
-            localStorage.setItem('careervibe_saved_cv_url', resumeUrl);
-            localStorage.setItem('careervibe_saved_cv_name', file.name);
+            // Save CV into localStorage for re-using across multiple jobs (scoped per account)
+            localStorage.setItem(getUserScopedKey('careervibe_saved_cv_url'), resumeUrl);
+            localStorage.setItem(getUserScopedKey('careervibe_saved_cv_name'), file.name);
         } catch (uploadErr) {
             if (submitBtn) submitBtn.disabled = false;
             showToast("Lỗi tải file CV: " + uploadErr.message, 'error');
@@ -678,7 +805,7 @@ async function handleApplySubmit(e) {
         }
     } else {
         // Reuse previously saved CV if available
-        const savedCvUrl = localStorage.getItem('careervibe_saved_cv_url');
+        const savedCvUrl = localStorage.getItem(getUserScopedKey('careervibe_saved_cv_url'));
         if (savedCvUrl) {
             resumeUrl = savedCvUrl;
         } else {
@@ -686,10 +813,10 @@ async function handleApplySubmit(e) {
         }
     }
 
-    // Persist contact details for future quick applies
-    if (fullName) localStorage.setItem('careervibe_candidate_name', fullName);
-    if (email) localStorage.setItem('careervibe_candidate_email', email);
-    if (phone) localStorage.setItem('careervibe_candidate_phone', phone);
+    // Persist contact details for future quick applies (scoped per account)
+    if (fullName) localStorage.setItem(getUserScopedKey('careervibe_candidate_name'), fullName);
+    if (email) localStorage.setItem(getUserScopedKey('careervibe_candidate_email'), email);
+    if (phone) localStorage.setItem(getUserScopedKey('careervibe_candidate_phone'), phone);
 
     try {
         if (submitBtn) submitBtn.disabled = true;
@@ -1104,16 +1231,16 @@ function clearCVForm() {
 // Save CV locally and make it available for instant job applications
 function saveCvForApplication() {
     syncCVFromForm();
-    localStorage.setItem('careervibe_cv', JSON.stringify(state.cvData));
+    localStorage.setItem(getUserScopedKey('careervibe_cv'), JSON.stringify(state.cvData));
 
     const cleanName = (state.cvData.fullName || 'Candidate').trim().replace(/[^a-zA-Z0-9\u00C0-\u1EF9]/g, '_');
     const cvName = `CV_${cleanName || 'Ung_Vien'}.pdf`;
 
-    localStorage.setItem('careervibe_saved_cv_name', cvName);
-    localStorage.setItem('careervibe_saved_cv_url', `CV_Online_${cleanName || 'Ung_Vien'}`);
-    if (state.cvData.fullName) localStorage.setItem('careervibe_candidate_name', state.cvData.fullName);
-    if (state.cvData.email) localStorage.setItem('careervibe_candidate_email', state.cvData.email);
-    if (state.cvData.phone) localStorage.setItem('careervibe_candidate_phone', state.cvData.phone);
+    localStorage.setItem(getUserScopedKey('careervibe_saved_cv_name'), cvName);
+    localStorage.setItem(getUserScopedKey('careervibe_saved_cv_url'), `CV_Online_${cleanName || 'Ung_Vien'}`);
+    if (state.cvData.fullName) localStorage.setItem(getUserScopedKey('careervibe_candidate_name'), state.cvData.fullName);
+    if (state.cvData.email) localStorage.setItem(getUserScopedKey('careervibe_candidate_email'), state.cvData.email);
+    if (state.cvData.phone) localStorage.setItem(getUserScopedKey('careervibe_candidate_phone'), state.cvData.phone);
 
     showToast(`🎉 Đã lưu "${cvName}" thành công! Khi bấm "Ứng tuyển" ở bất kỳ việc làm nào, CV này sẽ được tự động sử dụng.`, 'success');
 }
@@ -1265,6 +1392,7 @@ async function handleLoginSubmit(e) {
         localStorage.setItem('careervibe_user', JSON.stringify(state.currentUser));
 
         closeModal('authModal');
+        reloadUserScopedState();
         updateNavAuthUI();
 
         const userRole = (state.currentUser.role || '').toLowerCase();
@@ -1293,13 +1421,14 @@ async function handleRegisterSubmit(e) {
     e.preventDefault();
     const username = document.getElementById('regUsername').value.trim();
     const email = document.getElementById('regEmail').value.trim();
+    const phoneNumber = document.getElementById('regPhone')?.value.trim() || '';
     const password = document.getElementById('regPassword').value;
     const role = document.getElementById('regRole').value;
 
     try {
         await apiFetch('/api/Users/register', {
             method: 'POST',
-            body: JSON.stringify({ username, email, password, role })
+            body: JSON.stringify({ username, email, phoneNumber, password, role })
         });
 
         showToast("Đăng ký thành công! Đang tự động đăng nhập...", 'success');
@@ -1317,6 +1446,7 @@ async function handleRegisterSubmit(e) {
         localStorage.setItem('careervibe_user', JSON.stringify(state.currentUser));
 
         closeModal('authModal');
+        reloadUserScopedState();
         updateNavAuthUI();
 
         const registeredRole = (state.currentUser.role || '').toLowerCase();
@@ -1344,8 +1474,10 @@ async function handleRegisterSubmit(e) {
 function logout() {
     state.currentUser = null;
     state.token = null;
+    state.currentNotifIds = [];
     localStorage.removeItem('careervibe_token');
     localStorage.removeItem('careervibe_user');
+    reloadUserScopedState();
     updateNavAuthUI();
     showToast("Đã đăng xuất tài khoản", 'success');
 }
@@ -1512,11 +1644,11 @@ function toggleFavoriteJob(jobId, event) {
 
     if (idx > -1) {
         state.favoriteJobIds.splice(idx, 1);
-        localStorage.setItem('careervibe_favorites', JSON.stringify(state.favoriteJobIds));
+        localStorage.setItem(getUserScopedKey('careervibe_favorites'), JSON.stringify(state.favoriteJobIds));
         showToast(`Đã bỏ lưu "${jobTitle}".`, 'info');
     } else {
         state.favoriteJobIds.push(id);
-        localStorage.setItem('careervibe_favorites', JSON.stringify(state.favoriteJobIds));
+        localStorage.setItem(getUserScopedKey('careervibe_favorites'), JSON.stringify(state.favoriteJobIds));
         showToast(`Đã lưu "${jobTitle}" vào danh sách yêu thích!`, 'success');
     }
 
@@ -1697,6 +1829,7 @@ function socialLogin(provider) {
         localStorage.setItem('careervibe_user', JSON.stringify(demoUser));
         state.token = demoToken;
         state.currentUser = demoUser;
+        reloadUserScopedState();
         updateNavAuthUI();
         closeModal('authModal');
         showToast(`Đăng nhập thành công với ${provider}!`, 'success');
@@ -1875,11 +2008,170 @@ function applyClientJobFilter() {
         }
     }
 
+    // Apply Salary, Experience Level, and Posted Date Filters
+    const salaryFilter = document.getElementById('filterSalary')?.value || '';
+    const expFilter = (document.getElementById('filterExpLevel')?.value || '').toLowerCase();
+    const daysFilter = parseInt(document.getElementById('filterPostedDays')?.value || '0');
+
+    if (salaryFilter) {
+        list = list.filter(j => {
+            const sal = (j.salaryMax || j.salary || j.salaryMin || 0) / 1000000;
+            if (salaryFilter === 'under15') return sal > 0 && sal < 15;
+            if (salaryFilter === '15to30') return sal >= 15 && sal <= 30;
+            if (salaryFilter === 'over30') return sal > 30;
+            return true;
+        });
+    }
+
+    if (expFilter) {
+        list = list.filter(j => {
+            const exp = (j.experienceLevel || '').toLowerCase();
+            const title = (j.title || '').toLowerCase();
+            return exp.includes(expFilter) || title.includes(expFilter);
+        });
+    }
+
+    if (daysFilter > 0) {
+        const cutoff = Date.now() - daysFilter * 86400000;
+        list = list.filter(j => {
+            if (!j.createdAt) return true;
+            return new Date(j.createdAt).getTime() >= cutoff;
+        });
+    }
+
     state.jobs = list;
     renderJobsList(list);
     updateFavoritesUI();
     const jobsCount = document.getElementById('jobsCountText');
     if (jobsCount) jobsCount.textContent = `Tìm thấy ${list.length} việc làm chất lượng`;
+}
+
+function subscribeJobAlert() {
+    if (!state.token || !state.currentUser) {
+        showToast('Vui lòng đăng nhập để đăng ký nhận thông báo việc làm riêng cho tài khoản của bạn.', 'info');
+        openAuthModal('login');
+        return;
+    }
+    const kw = document.getElementById('searchKeyword')?.value.trim() || 'Tất cả ngành nghề';
+    const loc = document.getElementById('filterLocation')?.value || 'Toàn quốc';
+    const alertObj = { id: 'alert-' + Date.now(), keyword: kw, location: loc, createdAt: new Date().toISOString() };
+    const key = getUserScopedKey('careervibe_job_alerts');
+    const alerts = JSON.parse(localStorage.getItem(key) || '[]');
+    alerts.unshift(alertObj);
+    localStorage.setItem(key, JSON.stringify(alerts.slice(0, 5)));
+    showToast(`Đã đăng ký nhận thông báo việc làm mới khớp "${kw}" (${loc})!`, 'success');
+    loadCandidateNotifications();
+}
+
+async function loadCandidateNotifications() {
+    const badge = document.getElementById('navNotifBadge');
+    const listEl = document.getElementById('navNotifList');
+    if (!badge || !listEl) return;
+
+    if (!state.token || !state.currentUser) {
+        badge.style.display = 'none';
+        listEl.innerHTML = '<div style="text-align:center; padding:16px; color:#64748b; font-size:0.82rem;">Chưa có thông báo mới.</div>';
+        return;
+    }
+
+    let items = [];
+    try {
+        const serverNotifs = await apiFetch('/api/Applications/notifications');
+        if (Array.isArray(serverNotifs)) items = serverNotifs;
+    } catch (e) {}
+
+    const alertKey = getUserScopedKey('careervibe_job_alerts');
+    const alerts = JSON.parse(localStorage.getItem(alertKey) || '[]');
+    alerts.forEach((a, idx) => {
+        items.push({
+            id: a.id || ('alert-' + idx),
+            type: 'alert',
+            title: 'Đăng ký thông báo việc làm',
+            message: `Đang theo dõi tin mới: ${a.keyword} • ${a.location}`,
+            time: a.createdAt
+        });
+    });
+
+    state.currentNotifIds = items.map(i => i.id);
+
+    if (items.length === 0) {
+        badge.style.display = 'none';
+        listEl.innerHTML = '<div style="text-align:center; padding:16px; color:#64748b; font-size:0.82rem;">Chưa có thông báo mới cho tài khoản này.</div>';
+        return;
+    }
+
+    const readKey = getUserScopedKey('careervibe_read_notifs');
+    const readIds = JSON.parse(localStorage.getItem(readKey) || '[]');
+    const unreadCount = items.filter(i => !readIds.includes(i.id)).length;
+    if (unreadCount > 0) {
+        badge.textContent = unreadCount;
+        badge.style.display = 'inline-block';
+    } else {
+        badge.style.display = 'none';
+    }
+
+    listEl.innerHTML = items.map(n => {
+        const iconMap = {
+            interview: '<i class="fa-solid fa-calendar-check" style="color:#7c3aed;"></i>',
+            reviewed: '<i class="fa-solid fa-eye" style="color:#0284c7;"></i>',
+            offered: '<i class="fa-solid fa-trophy" style="color:#10b981;"></i>',
+            message: '<i class="fa-solid fa-comment-dots" style="color:#4f46e5;"></i>',
+            alert: '<i class="fa-solid fa-bell" style="color:#f59e0b;"></i>'
+        };
+        const icon = iconMap[n.type] || '<i class="fa-solid fa-circle-info"></i>';
+        return `
+            <div style="padding:10px; border-bottom:1px solid #f1f5f9; display:flex; gap:10px; align-items:flex-start;">
+                <div style="margin-top:2px;">${icon}</div>
+                <div style="flex:1;">
+                    <div style="font-weight:700; font-size:0.82rem; color:#0f172a;">${escapeHtml(n.title)}</div>
+                    <div style="font-size:0.78rem; color:#475569; margin-top:2px;">${escapeHtml(n.message)}</div>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function toggleNotificationsDropdown(e) {
+    e.stopPropagation();
+    const dd = document.getElementById('navNotifDropdown');
+    if (dd) dd.classList.toggle('show');
+}
+
+function markAllNotifsRead() {
+    const readKey = getUserScopedKey('careervibe_read_notifs');
+    const currentIds = state.currentNotifIds || [];
+    const existing = JSON.parse(localStorage.getItem(readKey) || '[]');
+    const merged = Array.from(new Set([...existing, ...currentIds]));
+    localStorage.setItem(readKey, JSON.stringify(merged));
+
+    const badge = document.getElementById('navNotifBadge');
+    if (badge) badge.style.display = 'none';
+    showToast('Đã đánh dấu tất cả thông báo là đã đọc.', 'info');
+}
+
+async function openOtpLoginPrompt() {
+    const phone = prompt('Nhập Số điện thoại của bạn để nhận mã OTP (VD: 0912345678):');
+    if (!phone || phone.trim().length < 8) return;
+
+    const otp = prompt(`Mã OTP xác thực đã được gửi tới ${phone.trim()}.\nNhập mã OTP (VD: 123456):`, '123456');
+    if (!otp) return;
+
+    try {
+        const res = await apiFetch('/api/Auth/otp-login', {
+            method: 'POST',
+            body: JSON.stringify({ phoneNumber: phone.trim(), otpCode: otp.trim() })
+        });
+        state.token = res.accessToken;
+        state.currentUser = res.user;
+        localStorage.setItem('careervibe_token', state.token);
+        localStorage.setItem('careervibe_user', JSON.stringify(state.currentUser));
+        reloadUserScopedState();
+        updateNavAuthUI();
+        closeModal('authModal');
+        showToast('Đăng nhập qua OTP SĐT thành công!', 'success');
+    } catch (err) {
+        showToast('Xác thực OTP thất bại: ' + err.message, 'error');
+    }
 }
 
 let _isSeedingDiverseJobs = false;
@@ -2089,7 +2381,7 @@ function clearAllFavorites() {
     if (state.favoriteJobIds.length === 0) return;
     if (confirm("Bạn có chắc chắn muốn bỏ lưu tất cả các việc làm yêu thích không?")) {
         state.favoriteJobIds = [];
-        localStorage.setItem('careervibe_favorites', JSON.stringify([]));
+        localStorage.setItem(getUserScopedKey('careervibe_favorites'), JSON.stringify([]));
         showToast("Đã xóa toàn bộ việc làm đã lưu.", "info");
         updateFavoritesUI();
     }
