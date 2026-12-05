@@ -44,6 +44,9 @@ public class ApplicationsController : ControllerBase
                 Status = a.Status,
                 Notes = a.Notes,
                 InterviewDate = a.InterviewDate,
+                InterviewLocation = a.InterviewLocation,
+                InterviewStatus = a.InterviewStatus,
+                CandidateResponseNote = a.CandidateResponseNote,
                 AppliedAt = a.AppliedAt
             })
             .ToListAsync();
@@ -194,6 +197,9 @@ public class ApplicationsController : ControllerBase
                 Status = a.Status,
                 Notes = a.Notes,
                 InterviewDate = a.InterviewDate,
+                InterviewLocation = a.InterviewLocation,
+                InterviewStatus = a.InterviewStatus,
+                CandidateResponseNote = a.CandidateResponseNote,
                 AppliedAt = a.AppliedAt
             })
             .ToListAsync();
@@ -242,6 +248,9 @@ public class ApplicationsController : ControllerBase
                 Status = a.Status,
                 Notes = a.Notes,
                 InterviewDate = a.InterviewDate,
+                InterviewLocation = a.InterviewLocation,
+                InterviewStatus = a.InterviewStatus,
+                CandidateResponseNote = a.CandidateResponseNote,
                 AppliedAt = a.AppliedAt
             })
             .ToListAsync();
@@ -274,6 +283,9 @@ public class ApplicationsController : ControllerBase
                 Status = a.Status,
                 Notes = a.Notes,
                 InterviewDate = a.InterviewDate,
+                InterviewLocation = a.InterviewLocation,
+                InterviewStatus = a.InterviewStatus,
+                CandidateResponseNote = a.CandidateResponseNote,
                 AppliedAt = a.AppliedAt
             })
             .ToListAsync();
@@ -302,14 +314,201 @@ public class ApplicationsController : ControllerBase
         {
             application.InterviewDate = request.InterviewDate;
         }
+        if (request.InterviewLocation != null)
+        {
+            application.InterviewLocation = request.InterviewLocation.Trim();
+        }
         await _db.SaveChangesAsync();
 
         return Ok(new { 
             message = "Đã cập nhật trạng thái ứng tuyển thành công.", 
             status = application.Status.ToString(),
             notes = application.Notes,
-            interviewDate = application.InterviewDate
+            interviewDate = application.InterviewDate,
+            interviewLocation = application.InterviewLocation
         });
+    }
+
+    /// <summary>
+    /// Ứng viên rút đơn ứng tuyển trước khi vòng tuyển dụng kết thúc
+    /// </summary>
+    [Authorize]
+    [HttpDelete("{id:int}/withdraw")]
+    public async Task<IActionResult> WithdrawApplication(int id)
+    {
+        var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!int.TryParse(userIdStr, out var userId))
+        {
+            throw new UnauthorizedException("Phiên đăng nhập không hợp lệ.");
+        }
+
+        var user = await _db.Users.FindAsync(userId);
+        var application = await _db.Applications
+            .Include(a => a.Candidate)
+            .FirstOrDefaultAsync(a => a.Id == id);
+
+        if (application is null)
+        {
+            throw new NotFoundException($"Không tìm thấy đơn ứng tuyển với Id = {id}.");
+        }
+
+        if (user is not null && application.Candidate != null &&
+            !string.Equals(application.Candidate.Email, user.Email, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ForbiddenException("Bạn không có quyền rút đơn ứng tuyển của người khác.");
+        }
+
+        if (application.Status == ApplicationStatus.Offered || application.Status == ApplicationStatus.Rejected)
+        {
+            throw new BadRequestException("Không thể rút đơn khi vòng tuyển dụng đã kết thúc.");
+        }
+
+        _db.Applications.Remove(application);
+        await _db.SaveChangesAsync();
+        return Ok(new { message = "Đã rút đơn ứng tuyển thành công." });
+    }
+
+    /// <summary>
+    /// Ứng viên xác nhận tham gia hoặc yêu cầu dời lịch phỏng vấn
+    /// </summary>
+    [Authorize]
+    [HttpPut("{id:int}/interview-response")]
+    public async Task<IActionResult> RespondToInterview(int id, [FromBody] CandidateInterviewResponseDto request)
+    {
+        var application = await _db.Applications.FindAsync(id);
+        if (application is null)
+        {
+            throw new NotFoundException($"Không tìm thấy đơn ứng tuyển với Id = {id}.");
+        }
+
+        var st = request.InterviewStatus?.Trim() ?? "Confirmed";
+        if (st != "Confirmed" && st != "RescheduleRequested")
+        {
+            throw new BadRequestException("Trạng thái phản hồi không hợp lệ.");
+        }
+
+        application.InterviewStatus = st;
+        if (!string.IsNullOrWhiteSpace(request.CandidateResponseNote))
+        {
+            application.CandidateResponseNote = request.CandidateResponseNote.Trim();
+        }
+
+        await _db.SaveChangesAsync();
+        return Ok(new
+        {
+            interviewStatus = application.InterviewStatus,
+            candidateResponseNote = application.CandidateResponseNote
+        });
+    }
+
+    /// <summary>
+    /// Lấy danh sách tin nhắn trao đổi trực tiếp trong một đơn ứng tuyển
+    /// </summary>
+    [Authorize]
+    [HttpGet("{id:int}/messages")]
+    public async Task<IActionResult> GetMessages(int id)
+    {
+        var msgs = await _db.ApplicationMessages.AsNoTracking()
+            .Where(m => m.ApplicationId == id)
+            .OrderBy(m => m.SentAt)
+            .ToListAsync();
+        return Ok(msgs);
+    }
+
+    /// <summary>
+    /// Gửi tin nhắn trực tiếp giữa Ứng viên và Nhà tuyển dụng
+    /// </summary>
+    [Authorize]
+    [HttpPost("{id:int}/messages")]
+    public async Task<IActionResult> SendMessage(int id, [FromBody] ApplicationMessageCreateDto request)
+    {
+        if (string.IsNullOrWhiteSpace(request.Content))
+        {
+            throw new BadRequestException("Nội dung tin nhắn không được để trống.");
+        }
+
+        var app = await _db.Applications.FindAsync(id);
+        if (app is null)
+        {
+            throw new NotFoundException($"Không tìm thấy đơn ứng tuyển Id = {id}.");
+        }
+
+        var role = User.IsInRole("Recruiter") || User.IsInRole("Admin") ? "Recruiter" : "Candidate";
+        var senderName = User.Identity?.Name ?? (role == "Recruiter" ? "Nhà tuyển dụng" : "Ứng viên");
+
+        var msg = new ApplicationMessage
+        {
+            ApplicationId = id,
+            SenderRole = role,
+            SenderName = senderName,
+            Content = request.Content.Trim(),
+            SentAt = DateTime.UtcNow
+        };
+
+        _db.ApplicationMessages.Add(msg);
+        await _db.SaveChangesAsync();
+        return Ok(msg);
+    }
+
+    /// <summary>
+    /// Lấy thông báo đẩy cho ứng viên hiện tại (HR xem CV, lịch phỏng vấn, tin nhắn mới)
+    /// </summary>
+    [Authorize]
+    [HttpGet("notifications")]
+    public async Task<IActionResult> GetMyNotifications()
+    {
+        var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!int.TryParse(userIdStr, out var userId))
+        {
+            return Ok(new List<object>());
+        }
+
+        var user = await _db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId);
+        if (user is null) return Ok(new List<object>());
+
+        var apps = await _db.Applications.AsNoTracking()
+            .Include(a => a.Job)
+            .Include(a => a.Candidate)
+            .Where(a => a.Candidate != null && a.Candidate.Email == user.Email)
+            .OrderByDescending(a => a.AppliedAt)
+            .ToListAsync();
+
+        var notifications = new List<object>();
+
+        foreach (var app in apps)
+        {
+            var jobTitle = app.Job?.Title ?? "Vị trí ứng tuyển";
+            if (app.Status == ApplicationStatus.Reviewed)
+            {
+                notifications.Add(new { id = $"rev-{app.Id}", type = "reviewed", title = "Nhà tuyển dụng đã xem CV", message = $"Hồ sơ vị trí \"{jobTitle}\" đã được HR tiếp nhận và xem xét.", time = app.AppliedAt });
+            }
+            else if (app.Status == ApplicationStatus.Interview)
+            {
+                var dateText = app.InterviewDate.HasValue ? app.InterviewDate.Value.ToString("dd/MM/yyyy HH:mm") : "sắp tới";
+                notifications.Add(new { id = $"int-{app.Id}", type = "interview", title = "Lời mời phỏng vấn mới!", message = $"Vị trí \"{jobTitle}\" mời bạn phỏng vấn vào {dateText}.", time = app.InterviewDate ?? app.AppliedAt });
+            }
+            else if (app.Status == ApplicationStatus.Offered)
+            {
+                notifications.Add(new { id = $"off-{app.Id}", type = "offered", title = "Chúc mừng! Đề nghị nhận việc", message = $"Bạn đã nhận được Offer cho vị trí \"{jobTitle}\".", time = app.AppliedAt });
+            }
+        }
+
+        var appIds = apps.Select(a => a.Id).ToList();
+        if (appIds.Count > 0)
+        {
+            var recruiterMsgs = await _db.ApplicationMessages.AsNoTracking()
+                .Where(m => appIds.Contains(m.ApplicationId) && m.SenderRole == "Recruiter")
+                .OrderByDescending(m => m.SentAt)
+                .Take(5)
+                .ToListAsync();
+
+            foreach (var msg in recruiterMsgs)
+            {
+                notifications.Add(new { id = $"msg-{msg.Id}", type = "message", title = $"Tin nhắn mới từ {msg.SenderName}", message = msg.Content, time = msg.SentAt });
+            }
+        }
+
+        return Ok(notifications);
     }
 
     /// <summary>
@@ -328,4 +527,9 @@ public class ApplicationsController : ControllerBase
         await _db.SaveChangesAsync();
         return NoContent();
     }
+}
+
+public class ApplicationMessageCreateDto
+{
+    public string Content { get; set; } = string.Empty;
 }

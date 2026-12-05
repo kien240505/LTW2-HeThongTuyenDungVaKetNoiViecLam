@@ -83,6 +83,11 @@ public class ProfileController : ControllerBase
             Role = user.Role,
             JobSearchStatus = profile.JobSearchStatus ?? "Đang tìm việc",
             Skills = profile.Skills ?? "C#, React, SQL Server",
+            ExpectedSalary = profile.ExpectedSalary ?? "",
+            Education = profile.Education ?? "",
+            Projects = profile.Projects ?? "",
+            Certificates = profile.Certificates ?? "",
+            HiddenCompanyNames = profile.HiddenCompanyNames ?? "",
             AppliedJobsCount = appliedCount,
             CreatedAt = user.CreatedAt
         });
@@ -142,6 +147,11 @@ public class ProfileController : ControllerBase
         {
             profile.Skills = request.Skills.Trim();
         }
+        if (request.ExpectedSalary != null) profile.ExpectedSalary = request.ExpectedSalary.Trim();
+        if (request.Education != null) profile.Education = request.Education.Trim();
+        if (request.Projects != null) profile.Projects = request.Projects.Trim();
+        if (request.Certificates != null) profile.Certificates = request.Certificates.Trim();
+        if (request.HiddenCompanyNames != null) profile.HiddenCompanyNames = request.HiddenCompanyNames.Trim();
 
         // Đồng bộ sang bảng Candidate dùng cho việc nộp đơn ứng tuyển
         var candidate = await _db.Candidates.FirstOrDefaultAsync(c => c.Email == user.Email);
@@ -185,6 +195,13 @@ public class ProfileController : ControllerBase
             ExperienceYears = profile.ExperienceYears,
             ResumeUrl = candidate.ResumeUrl,
             Role = user.Role,
+            JobSearchStatus = profile.JobSearchStatus ?? "Đang tìm việc",
+            Skills = profile.Skills ?? "C#, React, SQL Server",
+            ExpectedSalary = profile.ExpectedSalary ?? "",
+            Education = profile.Education ?? "",
+            Projects = profile.Projects ?? "",
+            Certificates = profile.Certificates ?? "",
+            HiddenCompanyNames = profile.HiddenCompanyNames ?? "",
             AppliedJobsCount = appliedCount,
             CreatedAt = user.CreatedAt
         });
@@ -293,12 +310,19 @@ public class ProfileController : ControllerBase
     public async Task<ActionResult<List<CandidateProfileResponseDto>>> SearchCandidates(
         [FromQuery] string? keyword,
         [FromQuery] string? skill,
-        [FromQuery] string? status)
+        [FromQuery] string? status,
+        [FromQuery] string? recruiterCompany)
     {
         var query = _db.CandidateProfiles
             .Include(cp => cp.User)
             .AsNoTracking()
             .AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(recruiterCompany))
+        {
+            var comp = recruiterCompany.Trim().ToLower();
+            query = query.Where(cp => cp.HiddenCompanyNames == null || !cp.HiddenCompanyNames.ToLower().Contains(comp));
+        }
 
         if (!string.IsNullOrWhiteSpace(keyword))
         {
@@ -422,4 +446,126 @@ public class ProfileController : ControllerBase
 
         return Ok(scoredJobs);
     }
+
+    // =========================================================================
+    // QUẢN LÝ NHIỀU PHIÊN BẢN CV (Multi-CV Management)
+    // =========================================================================
+    [Authorize]
+    [HttpGet("cvs")]
+    public async Task<IActionResult> GetMyCvs()
+    {
+        var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!int.TryParse(userIdStr, out var userId))
+        {
+            throw new UnauthorizedException("Phiên đăng nhập không hợp lệ.");
+        }
+
+        var cvs = await _db.CandidateCvs.AsNoTracking()
+            .Where(c => c.UserId == userId)
+            .OrderByDescending(c => c.IsDefault)
+            .ThenByDescending(c => c.CreatedAt)
+            .ToListAsync();
+
+        return Ok(cvs);
+    }
+
+    [Authorize]
+    [HttpPost("cvs")]
+    public async Task<IActionResult> AddMyCv([FromBody] CandidateCvCreateDto request)
+    {
+        var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!int.TryParse(userIdStr, out var userId))
+        {
+            throw new UnauthorizedException("Phiên đăng nhập không hợp lệ.");
+        }
+
+        if (string.IsNullOrWhiteSpace(request.Title) || string.IsNullOrWhiteSpace(request.FileUrl))
+        {
+            throw new BadRequestException("Tiêu đề CV và đường dẫn tệp không được để trống.");
+        }
+
+        var existingCount = await _db.CandidateCvs.CountAsync(c => c.UserId == userId);
+        var shouldDefault = request.IsDefault || existingCount == 0;
+
+        if (shouldDefault)
+        {
+            var prevDefaults = await _db.CandidateCvs.Where(c => c.UserId == userId && c.IsDefault).ToListAsync();
+            foreach (var item in prevDefaults) item.IsDefault = false;
+        }
+
+        var cv = new CandidateCv
+        {
+            UserId = userId,
+            Title = request.Title.Trim(),
+            FileUrl = request.FileUrl.Trim(),
+            IsDefault = shouldDefault,
+            CreatedAt = DateTime.UtcNow
+        };
+        _db.CandidateCvs.Add(cv);
+
+        if (shouldDefault)
+        {
+            var user = await _db.Users.FindAsync(userId);
+            if (user is not null)
+            {
+                var cand = await _db.Candidates.FirstOrDefaultAsync(c => c.Email == user.Email);
+                if (cand is not null) cand.ResumeUrl = cv.FileUrl;
+            }
+        }
+
+        await _db.SaveChangesAsync();
+        return Ok(cv);
+    }
+
+    [Authorize]
+    [HttpPut("cvs/{id:int}/default")]
+    public async Task<IActionResult> SetDefaultCv(int id)
+    {
+        var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!int.TryParse(userIdStr, out var userId))
+        {
+            throw new UnauthorizedException("Phiên đăng nhập không hợp lệ.");
+        }
+
+        var cv = await _db.CandidateCvs.FirstOrDefaultAsync(c => c.Id == id && c.UserId == userId);
+        if (cv is null) throw new NotFoundException("Không tìm thấy phiên bản CV.");
+
+        var all = await _db.CandidateCvs.Where(c => c.UserId == userId).ToListAsync();
+        foreach (var item in all) item.IsDefault = (item.Id == id);
+
+        var user = await _db.Users.FindAsync(userId);
+        if (user is not null)
+        {
+            var cand = await _db.Candidates.FirstOrDefaultAsync(c => c.Email == user.Email);
+            if (cand is not null) cand.ResumeUrl = cv.FileUrl;
+        }
+
+        await _db.SaveChangesAsync();
+        return Ok(cv);
+    }
+
+    [Authorize]
+    [HttpDelete("cvs/{id:int}")]
+    public async Task<IActionResult> DeleteCv(int id)
+    {
+        var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!int.TryParse(userIdStr, out var userId))
+        {
+            throw new UnauthorizedException("Phiên đăng nhập không hợp lệ.");
+        }
+
+        var cv = await _db.CandidateCvs.FirstOrDefaultAsync(c => c.Id == id && c.UserId == userId);
+        if (cv is null) throw new NotFoundException("Không tìm thấy phiên bản CV.");
+
+        _db.CandidateCvs.Remove(cv);
+        await _db.SaveChangesAsync();
+        return NoContent();
+    }
+}
+
+public class CandidateCvCreateDto
+{
+    public string Title { get; set; } = string.Empty;
+    public string FileUrl { get; set; } = string.Empty;
+    public bool IsDefault { get; set; } = false;
 }
