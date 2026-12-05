@@ -177,6 +177,11 @@ public class JobsController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<JobResponseDto>> Create([FromBody] JobUpsertDto request)
     {
+        if (User.IsInRole("Admin") || User.IsInRole("Moderator") || User.IsInRole("Accountant"))
+        {
+            throw new ForbiddenException("Quản trị viên không được phép đăng hoặc sửa tin tuyển dụng, chỉ được kiểm duyệt và gán quyền.");
+        }
+
         if (!ModelState.IsValid)
         {
             throw new BadRequestException("Dữ liệu đăng tin không hợp lệ.");
@@ -197,6 +202,11 @@ public class JobsController : ControllerBase
     [HttpPut("{id:int}")]
     public async Task<ActionResult<JobResponseDto>> Update(int id, [FromBody] JobUpsertDto request)
     {
+        if (User.IsInRole("Admin") || User.IsInRole("Moderator") || User.IsInRole("Accountant"))
+        {
+            throw new ForbiddenException("Quản trị viên không được phép sửa nội dung tin tuyển dụng, chỉ được kiểm duyệt (ẩn/gỡ) và gán quyền.");
+        }
+
         if (!ModelState.IsValid)
         {
             throw new BadRequestException("Dữ liệu cập nhật không hợp lệ.");

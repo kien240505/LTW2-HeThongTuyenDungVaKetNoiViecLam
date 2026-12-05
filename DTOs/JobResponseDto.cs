@@ -21,5 +21,8 @@ public class JobResponseDto
     public DateTime? Deadline { get; set; }
     public DateTime CreatedAt { get; set; }
     public bool IsActive { get; set; } = true;
+    public bool IsBoosted { get; set; } = false;
+    public bool IsUrgent { get; set; } = false;
+    public int ViewCount { get; set; } = 0;
     public List<string> Skills { get; set; } = new();
 }

@@ -144,6 +144,9 @@ public class JobService : IJobService
         Deadline = job.Deadline,
         CreatedAt = job.CreatedAt,
         IsActive = job.IsActive,
+        IsBoosted = job.IsBoosted,
+        IsUrgent = job.IsUrgent,
+        ViewCount = job.ViewCount,
         Skills = job.JobSkills?.Select(js => js.Skill?.Name ?? "").Where(s => !string.IsNullOrEmpty(s)).ToList() ?? new List<string>()
     };
 }

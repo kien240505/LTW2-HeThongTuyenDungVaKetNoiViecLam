@@ -73,7 +73,9 @@ public class JobRepository : IJobRepository
         }
 
         return await query
-            .OrderByDescending(job => job.Id)
+            .OrderByDescending(job => job.IsBoosted)
+            .ThenByDescending(job => job.IsUrgent)
+            .ThenByDescending(job => job.Id)
             .ToListAsync();
     }
 
