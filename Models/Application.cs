@@ -32,5 +32,11 @@ public class Application
 
     public DateTime? InterviewDate { get; set; }
 
+    public string? InterviewLocation { get; set; }
+
+    public string? InterviewStatus { get; set; } = "Pending"; // Pending, Confirmed, RescheduleRequested
+
+    public string? CandidateResponseNote { get; set; }
+
     public DateTime AppliedAt { get; set; } = DateTime.UtcNow;
 }

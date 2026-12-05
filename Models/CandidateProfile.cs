@@ -22,5 +22,15 @@ public class CandidateProfile
 
     public string? Skills { get; set; } = "C#, React, SQL Server";
 
+    public string? ExpectedSalary { get; set; }
+
+    public string? Education { get; set; }
+
+    public string? Projects { get; set; }
+
+    public string? Certificates { get; set; }
+
+    public string? HiddenCompanyNames { get; set; }
+
     public User? User { get; set; }
 }

@@ -18,6 +18,9 @@ public class ApplicationResponseDto
     public string StatusName => Status.ToString();
     public string? Notes { get; set; }
     public DateTime? InterviewDate { get; set; }
+    public string? InterviewLocation { get; set; }
+    public string? InterviewStatus { get; set; }
+    public string? CandidateResponseNote { get; set; }
     public DateTime AppliedAt { get; set; }
 }
 
@@ -46,5 +49,15 @@ public class ApplicationUpdateStatusDto
     public string? Notes { get; set; }
 
     public DateTime? InterviewDate { get; set; }
+
+    public string? InterviewLocation { get; set; }
+}
+
+public class CandidateInterviewResponseDto
+{
+    [Required]
+    public string InterviewStatus { get; set; } = "Confirmed"; // Confirmed | RescheduleRequested
+
+    public string? CandidateResponseNote { get; set; }
 }
 

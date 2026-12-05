@@ -18,6 +18,11 @@ public class CandidateProfileResponseDto
     public string Role { get; set; } = "Candidate";
     public string JobSearchStatus { get; set; } = "Đang tìm việc";
     public string Skills { get; set; } = "C#, React, SQL Server";
+    public string ExpectedSalary { get; set; } = string.Empty;
+    public string Education { get; set; } = string.Empty;
+    public string Projects { get; set; } = string.Empty;
+    public string Certificates { get; set; } = string.Empty;
+    public string HiddenCompanyNames { get; set; } = string.Empty;
     public int AppliedJobsCount { get; set; }
     public DateTime CreatedAt { get; set; }
 }
@@ -47,4 +52,14 @@ public class CandidateProfileUpsertDto
     public string? JobSearchStatus { get; set; }
 
     public string? Skills { get; set; }
+
+    public string? ExpectedSalary { get; set; }
+
+    public string? Education { get; set; }
+
+    public string? Projects { get; set; }
+
+    public string? Certificates { get; set; }
+
+    public string? HiddenCompanyNames { get; set; }
 }
