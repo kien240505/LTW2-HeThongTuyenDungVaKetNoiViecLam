@@ -42,11 +42,13 @@ public class UsersController : ControllerBase
         }
 
         var role = string.IsNullOrWhiteSpace(request.Role) ? "Candidate" : request.Role.Trim();
+        var phoneNumber = request.PhoneNumber?.Trim();
 
         var user = new User
         {
             Username = username,
             Email = email,
+            PhoneNumber = phoneNumber,
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password),
             Role = role,
             IsActive = true,
@@ -54,6 +56,19 @@ public class UsersController : ControllerBase
         };
         db.Users.Add(user);
         await db.SaveChangesAsync();
+
+        if (role.Equals("Candidate", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(phoneNumber))
+        {
+            db.CandidateProfiles.Add(new CandidateProfile
+            {
+                UserId = user.Id,
+                FullName = username,
+                Phone = phoneNumber,
+                JobSearchStatus = "Đang tìm việc"
+            });
+            await db.SaveChangesAsync();
+        }
+
         var response = ToResponse(user);
         return CreatedAtAction(nameof(GetById), new { id = response.Id }, response);
     }
@@ -312,7 +327,14 @@ public class UsersController : ControllerBase
         }
         if (!string.IsNullOrWhiteSpace(request.Role))
         {
-            user.Role = request.Role.Trim();
+            var normalizedRole = request.Role.Trim();
+            var allowedRoles = new[] { "Candidate", "Recruiter", "Moderator", "Accountant", "Admin" };
+            var matched = allowedRoles.FirstOrDefault(r => r.Equals(normalizedRole, StringComparison.OrdinalIgnoreCase));
+            if (matched is null)
+            {
+                throw new BadRequestException("Vai trò không hợp lệ. Chỉ chấp nhận: Candidate, Recruiter, Moderator, Accountant, Admin.");
+            }
+            user.Role = matched;
         }
         if (request.IsActive.HasValue)
         {
@@ -362,5 +384,5 @@ public class UsersController : ControllerBase
     }
 
     private static UserResponseDto ToResponse(User user) => new()
-    { Id = user.Id, Username = user.Username, Email = user.Email, Role = user.Role, IsActive = user.IsActive, CreatedAt = user.CreatedAt };
+    { Id = user.Id, Username = user.Username, Email = user.Email, PhoneNumber = user.PhoneNumber, Role = user.Role, IsActive = user.IsActive, CreatedAt = user.CreatedAt };
 }

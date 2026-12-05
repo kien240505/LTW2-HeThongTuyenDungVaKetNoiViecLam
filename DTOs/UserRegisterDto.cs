@@ -10,6 +10,9 @@ public class UserRegisterDto
     [Required(ErrorMessage = "Email không được để trống"), EmailAddress(ErrorMessage = "Địa chỉ email không đúng định dạng"), StringLength(254)]
     public string Email { get; set; } = string.Empty;
 
+    [StringLength(20, ErrorMessage = "Số điện thoại tối đa 20 ký tự")]
+    public string? PhoneNumber { get; set; }
+
     [Required(ErrorMessage = "Mật khẩu không được để trống"), StringLength(100, MinimumLength = 6, ErrorMessage = "Mật khẩu phải từ 6 ký tự trở lên")]
     public string Password { get; set; } = string.Empty;
 

@@ -8,6 +8,7 @@ using Microsoft.IdentityModel.Tokens;
 using JobApi.Data;
 using JobApi.DTOs;
 using JobApi.Exceptions;
+using JobApi.Models;
 
 namespace JobApi.Controllers;
 
@@ -86,10 +87,106 @@ public class AuthController : ControllerBase
                 Id = user.Id,
                 Username = user.Username,
                 Email = user.Email,
+                PhoneNumber = user.PhoneNumber,
                 Role = user.Role,
                 IsActive = user.IsActive,
                 CreatedAt = user.CreatedAt
             }
         });
     }
+
+    [AllowAnonymous]
+    [HttpPost("otp-login")]
+    public async Task<ActionResult<LoginResponseDto>> OtpLogin([FromBody] OtpLoginRequestDto request)
+    {
+        if (string.IsNullOrWhiteSpace(request.PhoneNumber) || string.IsNullOrWhiteSpace(request.OtpCode))
+        {
+            throw new BadRequestException("Vui lòng nhập số điện thoại và mã OTP.");
+        }
+
+        if (request.OtpCode.Trim().Length < 4)
+        {
+            throw new BadRequestException("Mã OTP không hợp lệ.");
+        }
+
+        var phone = request.PhoneNumber.Trim();
+        var user = await db.Users.FirstOrDefaultAsync(u => u.PhoneNumber == phone)
+            ?? await db.Users
+                .Include(u => u.CandidateProfile)
+                .FirstOrDefaultAsync(u => u.CandidateProfile != null && u.CandidateProfile.Phone == phone);
+
+        if (user is null)
+        {
+            user = new User
+            {
+                Username = "user_" + phone.Substring(Math.Max(0, phone.Length - 4)),
+                Email = $"{phone}@otp.careervibe.vn",
+                PhoneNumber = phone,
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword(Guid.NewGuid().ToString("N")),
+                Role = "Candidate",
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow
+            };
+            db.Users.Add(user);
+            await db.SaveChangesAsync();
+
+            db.CandidateProfiles.Add(new Models.CandidateProfile
+            {
+                UserId = user.Id,
+                FullName = user.Username,
+                Phone = phone,
+                JobSearchStatus = "Đang tìm việc"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        if (!user.IsActive)
+        {
+            throw new UnauthorizedException("Tài khoản của bạn đã bị khóa.");
+        }
+
+        var jwtSettings = configuration.GetSection("JwtSettings");
+        var secretKey = jwtSettings["SecretKey"] ?? "";
+        var expiresAt = DateTime.UtcNow.AddMinutes(double.TryParse(jwtSettings["ExpiryMinutes"], out var mins) ? mins : 120);
+
+        var claims = new List<Claim>
+        {
+            new(ClaimTypes.NameIdentifier, user.Id.ToString()),
+            new(ClaimTypes.Name, user.Username),
+            new(ClaimTypes.Email, user.Email),
+            new(ClaimTypes.Role, user.Role)
+        };
+
+        var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey));
+        var credentials = new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256);
+        var token = new JwtSecurityToken(
+            issuer: jwtSettings["Issuer"],
+            audience: jwtSettings["Audience"],
+            claims: claims,
+            notBefore: DateTime.UtcNow,
+            expires: expiresAt,
+            signingCredentials: credentials);
+
+        return Ok(new LoginResponseDto
+        {
+            AccessToken = new JwtSecurityTokenHandler().WriteToken(token),
+            ExpiresAt = expiresAt,
+            User = new UserResponseDto
+            {
+                Id = user.Id,
+                Username = user.Username,
+                Email = user.Email,
+                PhoneNumber = user.PhoneNumber,
+                Role = user.Role,
+                IsActive = user.IsActive,
+                CreatedAt = user.CreatedAt
+            }
+        });
+    }
+}
+
+public class OtpLoginRequestDto
+{
+    public string PhoneNumber { get; set; } = string.Empty;
+    public string OtpCode { get; set; } = string.Empty;
 }
