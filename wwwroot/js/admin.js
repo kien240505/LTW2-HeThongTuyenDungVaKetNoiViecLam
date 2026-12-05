@@ -259,9 +259,62 @@ async function loadDashboardStats() {
         }
 
         document.getElementById('statTotalJobs').textContent = stats.totalJobs || 0;
+        if (document.getElementById('statJobsSub')) {
+            document.getElementById('statJobsSub').textContent = `Đang mở: ${stats.activeJobs || 0} • Ẩn: ${stats.hiddenJobs || 0}`;
+        }
+
         document.getElementById('statTotalCompanies').textContent = stats.totalCompanies || 0;
-        document.getElementById('statTotalUsers').textContent = stats.totalUsers || 0;
-        document.getElementById('statTotalApps').textContent = stats.totalApplications || 0;
+        if (document.getElementById('statCompaniesSub')) {
+            document.getElementById('statCompaniesSub').textContent = `Đã xác thực: ${stats.verifiedCompanies || 0} • Chờ: ${stats.pendingVerificationCompanies || 0}`;
+        }
+
+        if (document.getElementById('statActiveUsers')) {
+            document.getElementById('statActiveUsers').textContent = stats.activeUsers ?? stats.totalUsers ?? 0;
+        }
+        if (document.getElementById('statUsersSub')) {
+            document.getElementById('statUsersSub').textContent = `Tổng TK: ${stats.totalUsers || 0} (NV: ${stats.staffCount || 0})`;
+        }
+
+        if (document.getElementById('statSuccessfulConnections')) {
+            document.getElementById('statSuccessfulConnections').textContent = stats.successfulConnections || 0;
+        }
+        if (document.getElementById('statAppsSub')) {
+            document.getElementById('statAppsSub').textContent = `Tổng lượt nộp: ${stats.totalApplications || 0}`;
+        }
+
+        if (document.getElementById('statPlatformRevenue')) {
+            const rev = Number(stats.platformRevenue || 0);
+            document.getElementById('statPlatformRevenue').textContent = (rev / 1000000).toFixed(1) + ' Tr đ';
+        }
+        if (document.getElementById('statPendingReports')) {
+            document.getElementById('statPendingReports').textContent = stats.pendingReportsCount || 0;
+        }
+
+        // Render Growth & Revenue Chart
+        const chartEl = document.getElementById('overviewGrowthChart');
+        if (chartEl && Array.isArray(stats.monthlyGrowth) && stats.monthlyGrowth.length > 0) {
+            const maxJobs = Math.max(...stats.monthlyGrowth.map(m => m.jobs), 1);
+            const maxRev = Math.max(...stats.monthlyGrowth.map(m => m.revenueMillions), 1);
+
+            chartEl.innerHTML = stats.monthlyGrowth.map(m => {
+                const jobHeight = Math.max(16, Math.round((m.jobs / maxJobs) * 110));
+                const revHeight = Math.max(16, Math.round((m.revenueMillions / maxRev) * 110));
+                return `
+                    <div style="display:flex; flex-direction:column; align-items:center; gap:6px;">
+                        <div style="display:flex; align-items:flex-end; gap:8px; height:125px;">
+                            <div style="width:26px; height:${jobHeight}px; background:linear-gradient(180deg, #6366f1, #4f46e5); border-radius:6px 6px 0 0; position:relative;" title="Tin tuyển dụng: ${m.jobs}">
+                                <span style="position:absolute; top:-18px; left:50%; transform:translateX(-50%); font-size:0.72rem; font-weight:700; color:#4f46e5;">${m.jobs}</span>
+                            </div>
+                            <div style="width:26px; height:${revHeight}px; background:linear-gradient(180deg, #34d399, #059669); border-radius:6px 6px 0 0; position:relative;" title="Doanh thu: ${m.revenueMillions} Triệu VNĐ">
+                                <span style="position:absolute; top:-18px; left:50%; transform:translateX(-50%); font-size:0.72rem; font-weight:700; color:#059669;">${m.revenueMillions}M</span>
+                            </div>
+                        </div>
+                        <div style="font-size:0.8rem; font-weight:700; color:#334155;">${escapeHtml(m.month)}</div>
+                        <div style="font-size:0.7rem; color:#64748b;">${m.connections} kết nối</div>
+                    </div>
+                `;
+            }).join('');
+        }
 
         // Render Recent Jobs in Overview
         const recentJobsTbody = document.getElementById('overviewRecentJobs');
@@ -309,8 +362,15 @@ async function loadDashboardStats() {
 }
 
 // ==========================================================================
-// 2. Jobs Management
+// 2. Jobs Moderation (Read-Only Inspect, Hide/Show, Remove - NO EDIT)
 // ==========================================================================
+const POLICY_FLAG_KEYWORDS = ['nạp tiền', 'đặt cọc', 'việc nhẹ lương cao', 'chuyển khoản trước', 'thu phí', 'lừa đảo', 'tiền ảo', 'đa cấp'];
+
+function detectPolicyFlags(job) {
+    const text = `${job.title || ''} ${job.description || ''} ${job.requirements || ''} ${job.benefits || ''}`.toLowerCase();
+    return POLICY_FLAG_KEYWORDS.filter(kw => text.includes(kw));
+}
+
 async function loadAdminJobs() {
     const tbody = document.getElementById('adminJobsTableBody');
     if (tbody) tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:30px;"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải dữ liệu từ database...</td></tr>';
@@ -318,10 +378,30 @@ async function loadAdminJobs() {
     try {
         const jobs = await adminFetch('/api/Jobs/details');
         adminState.jobs = jobs || [];
-        renderAdminJobsTable(adminState.jobs);
+        filterAdminJobs();
     } catch (err) {
         if (tbody) tbody.innerHTML = `<tr><td colspan="7" style="color:#ef4444; text-align:center;">Lỗi: ${err.message}</td></tr>`;
     }
+}
+
+function filterAdminJobs() {
+    const q = (document.getElementById('adminJobSearch')?.value || '').toLowerCase().trim();
+    const statusFilter = document.getElementById('adminJobStatusFilter')?.value || 'all';
+
+    const filtered = (adminState.jobs || []).filter(j => {
+        const matchesQuery = !q ||
+            (j.title || '').toLowerCase().includes(q) ||
+            (j.companyName || '').toLowerCase().includes(q) ||
+            (j.location || '').toLowerCase().includes(q);
+
+        if (!matchesQuery) return false;
+        if (statusFilter === 'active') return j.isActive;
+        if (statusFilter === 'hidden') return !j.isActive;
+        if (statusFilter === 'flagged') return detectPolicyFlags(j).length > 0;
+        return true;
+    });
+
+    renderAdminJobsTable(filtered);
 }
 
 function renderAdminJobsTable(jobs) {
@@ -329,7 +409,7 @@ function renderAdminJobsTable(jobs) {
     if (!tbody) return;
 
     if (!jobs || jobs.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:30px; color:#64748b;">Chưa có tin tuyển dụng nào trong database.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:30px; color:#64748b;">Không có tin tuyển dụng nào phù hợp bộ lọc.</td></tr>';
         return;
     }
 
@@ -338,6 +418,10 @@ function renderAdminJobsTable(jobs) {
         const salaryText = (j.salaryMin && j.salaryMax)
             ? `${Math.round(j.salaryMin/1000000)} - ${Math.round(j.salaryMax/1000000)}M`
             : (j.salary ? `${Math.round(j.salary/1000000)}M` : 'Thỏa thuận');
+        const flags = detectPolicyFlags(j);
+        const flagBadge = flags.length > 0
+            ? `<span class="badge" style="background:#fee2e2; color:#991b1b; font-size:0.72rem; margin-top:4px; display:inline-block;"><i class="fa-solid fa-triangle-exclamation"></i> Cảnh báo: ${escapeHtml(flags.join(', '))}</span>`
+            : '';
 
         return `
             <tr>
@@ -345,19 +429,21 @@ function renderAdminJobsTable(jobs) {
                 <td>
                     <div style="font-weight:700; color:#1e1b4b;">${escapeHtml(j.title)}</div>
                     <div style="font-size:0.78rem; color:#64748b;">${escapeHtml(j.companyName)}</div>
+                    ${flagBadge}
                 </td>
                 <td>${escapeHtml(j.location || 'Toàn quốc')}</td>
                 <td style="color:#059669; font-weight:700;">${salaryText}</td>
                 <td>${deadline}</td>
                 <td>
-                    <button class="badge ${j.isActive ? 'badge-active' : 'badge-inactive'}" style="border:none; cursor:pointer;" onclick="toggleJobActive(${j.id})">
-                        ${j.isActive ? '● Đang mở' : '○ Tạm dừng'}
+                    <button class="badge ${j.isActive ? 'badge-active' : 'badge-inactive'}" style="border:none; cursor:pointer;" onclick="toggleJobActive(${j.id})" title="Nhấn để Ẩn / Hiện tin tuyển dụng">
+                        ${j.isActive ? '● Đang hiển thị' : '○ Đã ẩn'}
                     </button>
                 </td>
                 <td>
                     <div style="display:flex; gap:6px;">
-                        <button class="btn-action" title="Sửa tin" onclick="openEditJobModal(${j.id})"><i class="fa-solid fa-pen-to-square"></i></button>
-                        <button class="btn-action delete" title="Xóa tin" onclick="deleteJob(${j.id})"><i class="fa-solid fa-trash"></i></button>
+                        <button class="btn-action" title="Kiểm tra nội dung tin" onclick="inspectJobModeration(${j.id})" style="background:#eef2ff; color:#4f46e5;"><i class="fa-solid fa-eye"></i></button>
+                        <button class="btn-action" title="${j.isActive ? 'Ẩn tin vi phạm' : 'Hiện lại tin'}" onclick="toggleJobActive(${j.id})" style="background:#fef3c7; color:#b45309;"><i class="fa-solid ${j.isActive ? 'fa-eye-slash' : 'fa-check'}"></i></button>
+                        <button class="btn-action delete" title="Gỡ bỏ tin vĩnh viễn" onclick="deleteJob(${j.id})"><i class="fa-solid fa-trash"></i></button>
                     </div>
                 </td>
             </tr>
@@ -365,10 +451,61 @@ function renderAdminJobsTable(jobs) {
     }).join('');
 }
 
+function inspectJobModeration(jobId) {
+    const job = adminState.jobs.find(j => j.id === jobId);
+    if (!job) return;
+
+    const flags = detectPolicyFlags(job);
+    const body = document.getElementById('jobInspectModalBody');
+    const footer = document.getElementById('jobInspectModalFooter');
+
+    body.innerHTML = `
+        ${flags.length > 0 ? `
+            <div style="background:#fef2f2; border:1px solid #fecaca; color:#991b1b; padding:12px; border-radius:8px; margin-bottom:14px; font-size:0.85rem;">
+                <strong><i class="fa-solid fa-triangle-exclamation"></i> Phát hiện từ khóa nghi ngờ sai phạm chính sách:</strong> ${escapeHtml(flags.join(', '))}
+            </div>
+        ` : `
+            <div style="background:#f0fdf4; border:1px solid #bbf7d0; color:#166534; padding:10px 12px; border-radius:8px; margin-bottom:14px; font-size:0.84rem;">
+                <i class="fa-solid fa-shield-check"></i> Chưa phát hiện từ khóa lừa đảo tự động. Vui lòng rà soát thủ công nội dung bên dưới.
+            </div>
+        `}
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:14px; margin-bottom:14px;">
+            <div style="font-size:1.1rem; font-weight:800; color:#1e1b4b;">${escapeHtml(job.title)}</div>
+            <div style="font-size:0.85rem; color:#475569; margin-top:4px;">
+                <strong>Doanh nghiệp:</strong> ${escapeHtml(job.companyName)} • <strong>Địa điểm:</strong> ${escapeHtml(job.location)} • <strong>Hình thức:</strong> ${escapeHtml(job.jobType)}
+            </div>
+        </div>
+        <div style="margin-bottom:12px;">
+            <strong style="font-size:0.85rem; color:#334155;">Mô tả công việc:</strong>
+            <div style="background:#fff; border:1px solid #e2e8f0; padding:10px; border-radius:6px; font-size:0.86rem; white-space:pre-wrap; margin-top:4px;">${escapeHtml(job.description || 'Không có')}</div>
+        </div>
+        <div style="margin-bottom:12px;">
+            <strong style="font-size:0.85rem; color:#334155;">Yêu cầu ứng viên:</strong>
+            <div style="background:#fff; border:1px solid #e2e8f0; padding:10px; border-radius:6px; font-size:0.86rem; white-space:pre-wrap; margin-top:4px;">${escapeHtml(job.requirements || 'Không có')}</div>
+        </div>
+        <div>
+            <strong style="font-size:0.85rem; color:#334155;">Quyền lợi:</strong>
+            <div style="background:#fff; border:1px solid #e2e8f0; padding:10px; border-radius:6px; font-size:0.86rem; white-space:pre-wrap; margin-top:4px;">${escapeHtml(job.benefits || 'Không có')}</div>
+        </div>
+    `;
+
+    footer.innerHTML = `
+        <button type="button" class="btn-action" style="width:auto; padding:8px 16px;" onclick="closeAdminModal('jobInspectModal')">Đóng</button>
+        <button type="button" onclick="toggleJobActive(${job.id}); closeAdminModal('jobInspectModal');" style="background:#f59e0b; color:#fff; border:none; padding:8px 16px; border-radius:6px; font-weight:600; cursor:pointer;">
+            <i class="fa-solid ${job.isActive ? 'fa-eye-slash' : 'fa-check'}"></i> ${job.isActive ? 'Ẩn tin tuyển dụng' : 'Hiển thị lại tin'}
+        </button>
+        <button type="button" onclick="deleteJob(${job.id}); closeAdminModal('jobInspectModal');" style="background:#ef4444; color:#fff; border:none; padding:8px 16px; border-radius:6px; font-weight:600; cursor:pointer;">
+            <i class="fa-solid fa-trash"></i> Gỡ bỏ vĩnh viễn
+        </button>
+    `;
+
+    openAdminModal('jobInspectModal');
+}
+
 async function toggleJobActive(jobId) {
     try {
         await adminFetch(`/api/Jobs/${jobId}/toggle-active`, { method: 'PATCH' });
-        adminToast("Đã cập nhật trạng thái tin tuyển dụng!");
+        adminToast("Đã cập nhật trạng thái hiển thị tin tuyển dụng!");
         loadAdminJobs();
     } catch (err) {
         adminToast("Lỗi: " + err.message, 'error');
@@ -376,83 +513,14 @@ async function toggleJobActive(jobId) {
 }
 
 async function deleteJob(jobId) {
-    if (!confirm(`Bạn có chắc chắn muốn xóa vĩnh viễn công việc ID #${jobId} khỏi cơ sở dữ liệu?`)) return;
+    if (!confirm(`Bạn có chắc chắn muốn gỡ bỏ vĩnh viễn tin tuyển dụng ID #${jobId} khỏi hệ thống?`)) return;
 
     try {
         await adminFetch(`/api/Jobs/${jobId}`, { method: 'DELETE' });
-        adminToast("Đã xóa công việc thành công!");
+        adminToast("Đã gỡ bỏ tin tuyển dụng thành công!");
         loadAdminJobs();
     } catch (err) {
-        adminToast("Lỗi xóa: " + err.message, 'error');
-    }
-}
-
-function openAddJobModal() {
-    document.getElementById('jobModalForm').reset();
-    document.getElementById('jobModalId').value = '';
-    document.getElementById('jobModalTitleText').textContent = 'Thêm tin tuyển dụng mới';
-    openAdminModal('jobModal');
-}
-
-function openEditJobModal(jobId) {
-    const job = adminState.jobs.find(j => j.id === jobId);
-    if (!job) return;
-
-    document.getElementById('jobModalId').value = job.id;
-    document.getElementById('jobModalTitleText').textContent = `Chỉnh sửa công việc #${job.id}`;
-    document.getElementById('jobFormTitle').value = job.title || '';
-    document.getElementById('jobFormCompany').value = job.companyName || '';
-    document.getElementById('jobFormLocation').value = job.location || '';
-    document.getElementById('jobFormSalaryMin').value = job.salaryMin || '';
-    document.getElementById('jobFormSalaryMax').value = job.salaryMax || '';
-    document.getElementById('jobFormType').value = job.jobType || 'Full-time';
-    document.getElementById('jobFormExp').value = job.experienceLevel || '';
-    document.getElementById('jobFormDesc').value = job.description || '';
-    document.getElementById('jobFormReq').value = job.requirements || '';
-    document.getElementById('jobFormBenefits').value = job.benefits || '';
-
-    openAdminModal('jobModal');
-}
-
-async function handleJobFormSubmit(e) {
-    e.preventDefault();
-    const id = document.getElementById('jobModalId').value;
-    const isEdit = Boolean(id);
-
-    const payload = {
-        title: document.getElementById('jobFormTitle').value.trim(),
-        companyName: document.getElementById('jobFormCompany').value.trim(),
-        location: document.getElementById('jobFormLocation').value.trim(),
-        salaryMin: parseFloat(document.getElementById('jobFormSalaryMin').value) || 0,
-        salaryMax: parseFloat(document.getElementById('jobFormSalaryMax').value) || 0,
-        salary: parseFloat(document.getElementById('jobFormSalaryMax').value) || 0,
-        jobType: document.getElementById('jobFormType').value,
-        experienceLevel: document.getElementById('jobFormExp').value.trim(),
-        description: document.getElementById('jobFormDesc').value.trim(),
-        requirements: document.getElementById('jobFormReq').value.trim(),
-        benefits: document.getElementById('jobFormBenefits').value.trim(),
-        deadline: new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString(),
-        isActive: true
-    };
-
-    try {
-        if (isEdit) {
-            await adminFetch(`/api/Jobs/${id}`, {
-                method: 'PUT',
-                body: JSON.stringify(payload)
-            });
-            adminToast("Cập nhật tin tuyển dụng thành công!");
-        } else {
-            await adminFetch('/api/Jobs', {
-                method: 'POST',
-                body: JSON.stringify(payload)
-            });
-            adminToast("Thêm tin tuyển dụng thành công!");
-        }
-        closeAdminModal('jobModal');
-        loadAdminJobs();
-    } catch (err) {
-        adminToast("Lỗi lưu dữ liệu: " + err.message, 'error');
+        adminToast("Lỗi gỡ tin: " + err.message, 'error');
     }
 }
 
@@ -461,15 +529,25 @@ async function handleJobFormSubmit(e) {
 // ==========================================================================
 async function loadAdminCompanies() {
     const tbody = document.getElementById('adminCompaniesTableBody');
-    if (tbody) tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:30px;"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải danh sách công ty...</td></tr>';
+    if (tbody) tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:30px;"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải danh sách công ty...</td></tr>';
 
     try {
         const companies = await adminFetch('/api/Companies');
         adminState.companies = companies || [];
-        renderAdminCompaniesTable(adminState.companies);
+        filterAdminCompanies();
     } catch (err) {
-        if (tbody) tbody.innerHTML = `<tr><td colspan="6" style="color:#ef4444; text-align:center;">Lỗi: ${err.message}</td></tr>`;
+        if (tbody) tbody.innerHTML = `<tr><td colspan="7" style="color:#ef4444; text-align:center;">Lỗi: ${err.message}</td></tr>`;
     }
+}
+
+function filterAdminCompanies() {
+    const filter = document.getElementById('adminCompanyVerifyFilter')?.value || 'all';
+    const filtered = (adminState.companies || []).filter(c => {
+        if (filter === 'verified') return !!c.isVerified;
+        if (filter === 'pending') return !c.isVerified;
+        return true;
+    });
+    renderAdminCompaniesTable(filtered);
 }
 
 function renderAdminCompaniesTable(companies) {
@@ -530,72 +608,89 @@ async function toggleCompanyVerify(companyId, isVerified) {
     }
 }
 
-// Moderation & Reports View
-const MOCK_REPORTS = [
-    {
-        id: "RP-101",
-        target: "Việc làm: Tuyển CTV Nhập Liệu Online 500k/ngày",
-        reason: "Nội dung có dấu hiệu lừa đảo / yêu cầu nạp tiền cọc",
-        reporter: "nguyenvana@gmail.com (Ứng viên)",
-        time: "Hôm nay, 14:32",
-        status: "Đang chờ xử lý",
-        actionTaken: false
-    },
-    {
-        id: "RP-102",
-        target: "Công ty: Doanh nghiệp XYZ (Chưa GPKD)",
-        reason: "Yêu cầu ứng viên nộp phí phỏng vấn trái quy định",
-        reporter: "tranvanb@gmail.com (Ứng viên)",
-        time: "Hôm qua, 09:15",
-        status: "Đã xử lý (Cảnh cáo)",
-        actionTaken: true
-    }
-];
-
-function loadAdminReports() {
+// Moderation & Reports View (Connected to SQL Server /api/Admin/reports)
+async function loadAdminReports() {
     const tbody = document.getElementById('adminReportsTableBody');
     if (!tbody) return;
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:30px;"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải báo cáo vi phạm...</td></tr>';
 
-    tbody.innerHTML = MOCK_REPORTS.map(r => `
-        <tr>
-            <td><strong>#${r.id}</strong></td>
-            <td><strong style="color:#0f172a;">${escapeHtml(r.target)}</strong></td>
-            <td><span style="color:#e11d48; font-weight:600;"><i class="fa-solid fa-triangle-exclamation"></i> ${escapeHtml(r.reason)}</span></td>
-            <td><span style="font-size:0.85rem; color:#475569;">${escapeHtml(r.reporter)}</span></td>
-            <td><span style="font-size:0.85rem; color:#64748b;">${escapeHtml(r.time)}</span></td>
-            <td>
-                <span class="badge" style="background:${r.actionTaken ? '#dcfce7' : '#fee2e2'}; color:${r.actionTaken ? '#15803d' : '#991b1b'};">
-                    ${r.status}
-                </span>
-            </td>
-            <td>
-                <div style="display:flex; gap:6px;">
-                    <button class="btn-action" title="Duyệt bỏ qua" onclick="resolveReport('${r.id}')" style="background:#e0f2fe; color:#0369a1;"><i class="fa-solid fa-check"></i></button>
-                    <button class="btn-action delete" title="Khóa / Cảnh cáo vi phạm" onclick="warnReportTarget('${r.id}')"><i class="fa-solid fa-ban"></i></button>
-                </div>
-            </td>
-        </tr>
-    `).join('');
+    try {
+        const role = document.getElementById('reportFilterRole')?.value || '';
+        const status = document.getElementById('reportFilterStatus')?.value || '';
+        const params = new URLSearchParams();
+        if (role) params.append('reporterRole', role);
+        if (status) params.append('status', status);
+
+        const reports = await adminFetch(`/api/Admin/reports${params.toString() ? '?' + params.toString() : ''}`);
+        adminState.reports = reports || [];
+
+        if (adminState.reports.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:30px; color:#64748b;">Không có báo cáo vi phạm nào phù hợp bộ lọc.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = adminState.reports.map(r => {
+            const roleBadge = r.reporterRole === 'Recruiter'
+                ? '<span class="badge badge-recruiter">Nhà tuyển dụng</span>'
+                : '<span class="badge badge-candidate">Ứng viên</span>';
+
+            let statusBadge = '<span class="badge" style="background:#fee2e2; color:#991b1b;">⏳ Chờ xử lý</span>';
+            if (r.status === 'Resolved') {
+                statusBadge = '<span class="badge" style="background:#dcfce7; color:#15803d;">✅ Đã xử lý</span>';
+            } else if (r.status === 'Dismissed') {
+                statusBadge = '<span class="badge" style="background:#f1f5f9; color:#475569;">⚪ Đã bỏ qua</span>';
+            }
+
+            const timeStr = r.createdAt ? new Date(r.createdAt).toLocaleString('vi-VN') : '';
+
+            return `
+                <tr>
+                    <td><strong>#RP-${r.id}</strong></td>
+                    <td>
+                        ${roleBadge}
+                        <div style="font-size:0.78rem; color:#475569; margin-top:4px;">${escapeHtml(r.reporterName)}</div>
+                    </td>
+                    <td>
+                        <div style="font-weight:700; color:#0f172a;">${escapeHtml(r.targetTitle)}</div>
+                        <span class="badge" style="background:#fef3c7; color:#b45309; font-size:0.72rem; margin-top:3px;">${escapeHtml(r.category)}</span>
+                    </td>
+                    <td>
+                        <div style="color:#e11d48; font-weight:600; font-size:0.86rem;"><i class="fa-solid fa-triangle-exclamation"></i> ${escapeHtml(r.reason)}</div>
+                        ${r.adminNote ? `<div style="font-size:0.78rem; color:#059669; margin-top:4px;"><i class="fa-solid fa-note-sticky"></i> Ghi chú Admin: ${escapeHtml(r.adminNote)}</div>` : ''}
+                    </td>
+                    <td><span style="font-size:0.82rem; color:#64748b;">${timeStr}</span></td>
+                    <td>${statusBadge}</td>
+                    <td>
+                        <div style="display:flex; gap:6px;">
+                            <button class="btn-action" title="Xử lý & Cảnh cáo/Gỡ vi phạm" onclick="handleResolveReport(${r.id}, 'Resolved')" style="background:#dcfce7; color:#15803d;"><i class="fa-solid fa-gavel"></i></button>
+                            <button class="btn-action" title="Bỏ qua báo cáo" onclick="handleResolveReport(${r.id}, 'Dismissed')" style="background:#f1f5f9; color:#475569;"><i class="fa-solid fa-check"></i></button>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="7" style="color:#ef4444; text-align:center;">Lỗi tải báo cáo: ${err.message}</td></tr>`;
+    }
 }
 
-function resolveReport(id) {
-    const r = MOCK_REPORTS.find(x => x.id === id);
-    if (r) {
-        r.status = "Đã giải quyết";
-        r.actionTaken = true;
-    }
-    adminToast(`Đã đánh dấu báo cáo #${id} là hợp lệ và xử lý xong!`);
-    loadAdminReports();
-}
+async function handleResolveReport(id, status) {
+    const defaultNote = status === 'Resolved'
+        ? 'Đã xác minh vi phạm và xử lý (ẩn/gỡ nội dung hoặc khóa tài khoản liên quan).'
+        : 'Đã kiểm tra, chưa đủ cơ sở vi phạm.';
+    const adminNote = prompt(status === 'Resolved' ? 'Nhập ghi chú xử lý vi phạm:' : 'Nhập lý do bỏ qua báo cáo:', defaultNote);
+    if (adminNote === null) return;
 
-function warnReportTarget(id) {
-    adminToast(`Đã gửi cảnh cáo và khóa tạm thời đối tượng liên quan đến báo cáo #${id}!`);
-    const r = MOCK_REPORTS.find(x => x.id === id);
-    if (r) {
-        r.status = "Đã khóa vi phạm";
-        r.actionTaken = true;
+    try {
+        await adminFetch(`/api/Admin/reports/${id}/resolve`, {
+            method: 'PUT',
+            body: JSON.stringify({ status, adminNote })
+        });
+        adminToast(status === 'Resolved' ? `Đã xử lý xong báo cáo #RP-${id}!` : `Đã bỏ qua báo cáo #RP-${id}.`);
+        loadAdminReports();
+    } catch (err) {
+        adminToast("Lỗi xử lý báo cáo: " + err.message, 'error');
     }
-    loadAdminReports();
 }
 
 function openAddCompanyModal() {
@@ -678,12 +773,32 @@ async function loadAdminUsers() {
     if (tbody) tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:30px;"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải danh sách người dùng...</td></tr>';
 
     try {
-        const res = await adminFetch('/api/Users?pageSize=50');
+        const res = await adminFetch('/api/Users?pageSize=200');
         adminState.users = res.items || [];
-        renderAdminUsersTable(adminState.users);
+        filterAdminUsers();
     } catch (err) {
         if (tbody) tbody.innerHTML = `<tr><td colspan="6" style="color:#ef4444; text-align:center;">Lỗi: ${err.message}</td></tr>`;
     }
+}
+
+function filterAdminUsers() {
+    const q = (document.getElementById('adminUserSearch')?.value || '').toLowerCase().trim();
+    const roleFilter = document.getElementById('adminUserRoleFilter')?.value || 'all';
+    const statusFilter = document.getElementById('adminUserStatusFilter')?.value || 'all';
+
+    const filtered = (adminState.users || []).filter(u => {
+        const matchesQuery = !q ||
+            (u.username || '').toLowerCase().includes(q) ||
+            (u.email || '').toLowerCase().includes(q);
+        const matchesRole = roleFilter === 'all' || (u.role || '').toLowerCase() === roleFilter.toLowerCase();
+        const matchesStatus = statusFilter === 'all' ||
+            (statusFilter === 'active' && u.isActive) ||
+            (statusFilter === 'locked' && !u.isActive);
+
+        return matchesQuery && matchesRole && matchesStatus;
+    });
+
+    renderAdminUsersTable(filtered);
 }
 
 function renderAdminUsersTable(users) {
@@ -691,12 +806,12 @@ function renderAdminUsersTable(users) {
     if (!tbody) return;
 
     if (!users || users.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:30px; color:#64748b;">Chưa có người dùng nào.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:30px; color:#64748b;">Không tìm thấy người dùng nào phù hợp.</td></tr>';
         return;
     }
 
     tbody.innerHTML = users.map(u => {
-        const roleBadge = u.role === 'Admin' ? 'badge-admin' : (u.role === 'Recruiter' ? 'badge-recruiter' : 'badge-candidate');
+        const roleLower = (u.role || '').toLowerCase();
         return `
             <tr>
                 <td><strong>#${u.id}</strong></td>
@@ -705,15 +820,17 @@ function renderAdminUsersTable(users) {
                     <div style="font-size:0.78rem; color:#64748b;">${escapeHtml(u.email)}</div>
                 </td>
                 <td>
-                    <select onchange="changeUserRole(${u.id}, this.value)" style="padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; font-size:0.82rem; font-weight:600;">
-                        <option value="Candidate" ${u.role === 'Candidate' ? 'selected' : ''}>Candidate</option>
-                        <option value="Recruiter" ${u.role === 'Recruiter' ? 'selected' : ''}>Recruiter</option>
-                        <option value="Admin" ${u.role === 'Admin' ? 'selected' : ''}>Admin</option>
+                    <select onchange="changeUserRole(${u.id}, this.value)" style="padding:5px 8px; border-radius:6px; border:1px solid #cbd5e1; font-size:0.82rem; font-weight:600;">
+                        <option value="Candidate" ${roleLower === 'candidate' ? 'selected' : ''}>Ứng viên (Candidate)</option>
+                        <option value="Recruiter" ${roleLower === 'recruiter' ? 'selected' : ''}>Nhà tuyển dụng (Recruiter)</option>
+                        <option value="Moderator" ${roleLower === 'moderator' ? 'selected' : ''}>NV Kiểm duyệt (Moderator)</option>
+                        <option value="Accountant" ${roleLower === 'accountant' ? 'selected' : ''}>NV Kế toán (Accountant)</option>
+                        <option value="Admin" ${roleLower === 'admin' ? 'selected' : ''}>Super Admin</option>
                     </select>
                 </td>
                 <td>
-                    <button class="badge ${u.isActive ? 'badge-active' : 'badge-inactive'}" style="border:none; cursor:pointer;" onclick="toggleUserStatus(${u.id})">
-                        ${u.isActive ? '● Đang hoạt động' : '○ Bị khóa'}
+                    <button class="badge ${u.isActive ? 'badge-active' : 'badge-inactive'}" style="border:none; cursor:pointer;" onclick="toggleUserStatus(${u.id})" title="${u.isActive ? 'Nhấn để khóa tài khoản' : 'Nhấn để khôi phục tài khoản'}">
+                        ${u.isActive ? '● Đang hoạt động' : '○ Đã khóa'}
                     </button>
                 </td>
                 <td>${new Date(u.createdAt).toLocaleDateString('vi-VN')}</td>
@@ -839,21 +956,79 @@ async function deleteApplication(appId) {
 }
 
 // ==========================================================================
-// 6. Categories & Skills Management
+// 6. Master Data Management (Categories, Skills, Levels, Locations)
 // ==========================================================================
 async function loadAdminCategoriesAndSkills() {
     try {
-        const [cats, skills] = await Promise.all([
+        const [cats, skills, masterData] = await Promise.all([
             adminFetch('/api/Jobs/categories'),
-            adminFetch('/api/Jobs/skills')
+            adminFetch('/api/Jobs/skills'),
+            adminFetch('/api/Admin/master-data')
         ]);
         adminState.categories = cats || [];
         adminState.skills = skills || [];
+        adminState.masterData = masterData || [];
 
         renderCategoriesList(adminState.categories);
         renderSkillsList(adminState.skills);
+        renderMasterDataList('Level', 'adminLevelsList');
+        renderMasterDataList('Location', 'adminLocationsList');
     } catch (err) {
-        console.error("Failed to load categories/skills", err);
+        console.error("Failed to load master data", err);
+    }
+}
+
+function renderMasterDataList(type, containerId) {
+    const list = document.getElementById(containerId);
+    if (!list) return;
+
+    const items = (adminState.masterData || []).filter(m => m.type === type);
+    if (items.length === 0) {
+        list.innerHTML = '<div style="color:#64748b; font-size:0.85rem;">Chưa có dữ liệu danh mục.</div>';
+        return;
+    }
+
+    list.innerHTML = items.map(item => `
+        <div style="display:flex; align-items:center; justify-content:space-between; padding:10px 14px; background:#f8fafc; border-radius:8px; border:1px solid #e2e8f0; margin-bottom:8px;">
+            <div>
+                <strong>${escapeHtml(item.name)}</strong>
+                ${item.description ? `<div style="font-size:0.75rem; color:#64748b;">${escapeHtml(item.description)}</div>` : ''}
+            </div>
+            <button class="btn-action delete" title="Xóa mục này" onclick="deleteMasterData(${item.id})"><i class="fa-solid fa-trash"></i></button>
+        </div>
+    `).join('');
+}
+
+async function handleAddMasterDataSubmit(e, type) {
+    e.preventDefault();
+    const nameInput = document.getElementById(type === 'Level' ? 'newLevelName' : 'newLocationName');
+    const descInput = document.getElementById(type === 'Level' ? 'newLevelDesc' : 'newLocationDesc');
+
+    const name = nameInput.value.trim();
+    const description = descInput.value.trim();
+
+    try {
+        await adminFetch('/api/Admin/master-data', {
+            method: 'POST',
+            body: JSON.stringify({ type, name, description })
+        });
+        nameInput.value = '';
+        descInput.value = '';
+        adminToast(type === 'Level' ? 'Đã thêm cấp bậc mới!' : 'Đã thêm khu vực địa lý mới!');
+        loadAdminCategoriesAndSkills();
+    } catch (err) {
+        adminToast("Lỗi: " + err.message, 'error');
+    }
+}
+
+async function deleteMasterData(id) {
+    if (!confirm("Xóa mục danh mục chuẩn hóa này khỏi hệ thống?")) return;
+    try {
+        await adminFetch(`/api/Admin/master-data/${id}`, { method: 'DELETE' });
+        adminToast("Đã xóa mục danh mục!");
+        loadAdminCategoriesAndSkills();
+    } catch (err) {
+        adminToast("Lỗi: " + err.message, 'error');
     }
 }
 

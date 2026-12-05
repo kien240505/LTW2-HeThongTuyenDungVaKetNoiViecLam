@@ -337,46 +337,6 @@
                 </div>
             </div>
 
-            <!-- Role Routing Information -->
-            <div class="role-guide-box">
-                <div style="font-weight: 700; margin-bottom: 6px; color: var(--text-primary); display: flex; align-items:center; gap: 6px;">
-                    <i class="fa-solid fa-route" style="color:var(--primary);"></i> Quy tắc điều hướng tài khoản:
-                </div>
-                <div class="role-guide-item">
-                    <span><i class="fa-solid fa-shield-halved" style="color:#7c3aed;"></i> Quản trị viên (Admin)</span>
-                    <span class="role-guide-tag">👉 admin.html</span>
-                </div>
-                <div class="role-guide-item">
-                    <span><i class="fa-solid fa-building" style="color:#0891b2;"></i> Nhà tuyển dụng</span>
-                    <span class="role-guide-tag">👉 recruiter.html</span>
-                </div>
-                <div class="role-guide-item">
-                    <span><i class="fa-solid fa-user" style="color:#10b981;"></i> Ứng viên (Candidate)</span>
-                    <span class="role-guide-tag">👉 index.html</span>
-                </div>
-            </div>
-
-            <!-- 1-Click Demo Accounts -->
-            <div class="demo-accounts-section">
-                <div class="demo-accounts-title">
-                    <i class="fa-solid fa-wand-magic-sparkles" style="color:var(--primary);"></i> Thử nghiệm nhanh 1-Click:
-                </div>
-                <div class="demo-btn-grid">
-                    <button type="button" class="btn-demo-role admin" onclick="quickFillAndLogin('admin', 'Admin@123', 'admin.html')">
-                        <span class="demo-role-name">🛡️ Admin</span>
-                        <span class="demo-role-target">Nhảy admin.html</span>
-                    </button>
-                    <button type="button" class="btn-demo-role recruiter" onclick="quickFillAndLogin('FPT Software', '123456', 'recruiter.html')">
-                        <span class="demo-role-name">🏢 Tuyển dụng</span>
-                        <span class="demo-role-target">Nhảy recruiter.html</span>
-                    </button>
-                    <button type="button" class="btn-demo-role candidate" onclick="quickFillAndLogin('vankien', '123456', 'index.html')">
-                        <span class="demo-role-name">👤 Ứng viên</span>
-                        <span class="demo-role-target">Nhảy index.html</span>
-                    </button>
-                </div>
-            </div>
-
             <!-- Tab switcher: Đăng nhập / Đăng ký -->
             <div class="auth-tab-nav">
                 <button type="button" id="tabBtnLogin" class="auth-tab-item active" onclick="switchTab('login')">
@@ -396,7 +356,7 @@
                     <label class="form-label">Tên đăng nhập hoặc Email</label>
                     <div class="input-icon-wrap">
                         <i class="fa-solid fa-user prefix-icon"></i>
-                        <input type="text" id="inputUsername" required placeholder="admin / fpt_recruiter / email..." autocomplete="username">
+                        <input type="text" id="inputUsername" required placeholder="Nhập tên đăng nhập hoặc email..." autocomplete="username">
                     </div>
                 </div>
 
@@ -414,6 +374,30 @@
                 <button type="submit" id="submitLoginBtn" class="btn btn-primary btn-lg" style="width: 100%; margin-top: 8px;">
                     <i class="fa-solid fa-right-to-bracket"></i> Đăng nhập ngay
                 </button>
+
+                <div style="margin-top: 18px; text-align: center;">
+                    <div style="position: relative; margin-bottom: 12px;">
+                        <div style="position: absolute; inset: 0; display: flex; align-items: center;"><div style="width: 100%; border-top: 1px solid #e2e8f0;"></div></div>
+                        <span style="position: relative; background: #fff; padding: 0 10px; font-size: 0.74rem; color: #64748b; font-weight: 600;">HOẶC ĐĂNG NHẬP NHANH VỚI</span>
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 8px;">
+                        <button type="button" class="btn btn-outline btn-sm" onclick="socialLoginPage('Google')" style="display:flex; align-items:center; justify-content:center; gap:6px; font-size:0.8rem; font-weight:600;">
+                            <i class="fa-brands fa-google" style="color:#ea4335;"></i> Google
+                        </button>
+                        <button type="button" class="btn btn-outline btn-sm" onclick="socialLoginPage('Apple')" style="display:flex; align-items:center; justify-content:center; gap:6px; font-size:0.8rem; font-weight:600;">
+                            <i class="fa-brands fa-apple" style="color:#0f172a;"></i> Apple
+                        </button>
+                        <button type="button" class="btn btn-outline btn-sm" onclick="socialLoginPage('LinkedIn')" style="display:flex; align-items:center; justify-content:center; gap:6px; font-size:0.8rem; font-weight:600;">
+                            <i class="fa-brands fa-linkedin" style="color:#0a66c2;"></i> LinkedIn
+                        </button>
+                        <button type="button" class="btn btn-outline btn-sm" onclick="socialLoginPage('GitHub')" style="display:flex; align-items:center; justify-content:center; gap:6px; font-size:0.8rem; font-weight:600;">
+                            <i class="fa-brands fa-github" style="color:#181717;"></i> GitHub
+                        </button>
+                    </div>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="otpLoginPage()" style="width:100%; border-color:#10b981; color:#059669; font-weight:600;">
+                        <i class="fa-solid fa-mobile-screen-button"></i> Xác thực nhanh qua Số điện thoại (OTP)
+                    </button>
+                </div>
             </form>
 
             <!-- Form Đăng ký mới -->
@@ -435,6 +419,14 @@
                 </div>
 
                 <div class="form-group">
+                    <label class="form-label">Số điện thoại</label>
+                    <div class="input-icon-wrap">
+                        <i class="fa-solid fa-phone prefix-icon"></i>
+                        <input type="tel" id="regPhone" required placeholder="Ví dụ: 0912345678" pattern="[0-9+\-\s]{8,15}" title="Nhập số điện thoại hợp lệ (8 - 15 chữ số)">
+                    </div>
+                </div>
+
+                <div class="form-group">
                     <label class="form-label">Mật khẩu</label>
                     <div class="input-icon-wrap">
                         <i class="fa-solid fa-lock prefix-icon"></i>
@@ -450,8 +442,8 @@
                     <div class="input-icon-wrap">
                         <i class="fa-solid fa-briefcase prefix-icon"></i>
                         <select id="regRole" required>
-                            <option value="Candidate">Ứng viên tìm việc (Nhảy vào index.html)</option>
-                            <option value="Recruiter">Nhà tuyển dụng (Nhảy vào recruiter.html)</option>
+                            <option value="Candidate">Ứng viên tìm việc</option>
+                            <option value="Recruiter">Nhà tuyển dụng</option>
                         </select>
                     </div>
                 </div>
@@ -639,6 +631,7 @@
             if (e) e.preventDefault();
             const username = document.getElementById('regUsername').value.trim();
             const email = document.getElementById('regEmail').value.trim();
+            const phoneNumber = document.getElementById('regPhone').value.trim();
             const password = document.getElementById('regPassword').value;
             const role = document.getElementById('regRole').value;
             const submitBtn = document.getElementById('submitRegBtn');
@@ -654,7 +647,7 @@
                 const regRes = await fetch('/api/Users/register', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ username, email, password, role })
+                    body: JSON.stringify({ username, email, phoneNumber, password, role })
                 });
 
                 const regData = await regRes.json();
@@ -691,6 +684,44 @@
                 submitBtn.disabled = false;
                 submitBtn.innerHTML = originalBtnHtml;
             }
+        }
+
+        async function otpLoginPage() {
+            const phone = prompt('Nhập Số điện thoại của bạn để nhận mã OTP (VD: 0912345678):');
+            if (!phone || phone.trim().length < 8) return;
+            const otp = prompt(`Mã OTP xác thực đã được gửi tới ${phone.trim()}.\nNhập mã OTP (VD: 123456):`, '123456');
+            if (!otp) return;
+
+            try {
+                const res = await fetch('/api/Auth/otp-login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ phoneNumber: phone.trim(), otpCode: otp.trim() })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.message || 'Xác thực OTP thất bại.');
+
+                localStorage.setItem('careervibe_token', data.accessToken);
+                localStorage.setItem('careervibe_user', JSON.stringify(data.user));
+                redirectByRole(data.user.role, data.user.username);
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        function socialLoginPage(provider) {
+            showToast(`Đang kết nối xác thực qua ${provider}...`, 'info');
+            setTimeout(() => {
+                const demoUser = {
+                    id: 999,
+                    username: `${provider.toLowerCase()}_user`,
+                    email: `candidate_${provider.toLowerCase()}@careervibe.vn`,
+                    role: 'Candidate'
+                };
+                localStorage.setItem('careervibe_token', 'mock_social_jwt_' + Date.now());
+                localStorage.setItem('careervibe_user', JSON.stringify(demoUser));
+                redirectByRole('Candidate', demoUser.username);
+            }, 600);
         }
 
         // Toast Helper
