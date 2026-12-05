@@ -264,7 +264,8 @@ function switchTab(tab) {
         'jobs': 'Tin Tuyển Dụng Của Tôi',
         'applications': 'Hồ Sơ Ứng Viên Nộp',
         'talent-pool': 'Kho Ứng Viên Tiềm Năng (CV Search)',
-        'company': 'Hồ Sơ Doanh Nghiệp Tuyển Dụng'
+        'company': 'Hồ Sơ Doanh Nghiệp Tuyển Dụng',
+        'subscription': 'Gói Pro, Credit & Báo cáo Phễu'
     };
     document.getElementById('recruiterPageTitle').textContent = titles[tab] || 'Kênh Tuyển Dụng';
 
@@ -274,6 +275,7 @@ function switchTab(tab) {
     if (tab === 'applications') loadRecruiterApplications();
     if (tab === 'talent-pool') loadTalentPool();
     if (tab === 'company') loadCompanyProfile();
+    if (tab === 'subscription') loadSubscriptionDashboard();
 }
 
 // Load Categories for Select
@@ -407,12 +409,15 @@ function renderRecruiterJobsTable(jobs) {
 
         const deadlineText = j.deadline ? new Date(j.deadline).toLocaleDateString('vi-VN') : 'Không giới hạn';
 
+        const boostBadge = j.isBoosted ? '<span class="badge" style="background:#f5f3ff; color:#7c3aed; font-size:0.7rem; margin-left:6px;"><i class="fa-solid fa-rocket"></i> Boosted</span>' : '';
+        const urgentBadge = j.isUrgent ? '<span class="badge" style="background:#ffe4e6; color:#e11d48; font-size:0.7rem; margin-left:4px;"><i class="fa-solid fa-fire"></i> Hot</span>' : '';
+
         return `
             <tr>
                 <td>#${j.id}</td>
                 <td>
-                    <div style="font-weight:700; color:#0f172a;">${escapeHtml(j.title)}</div>
-                    <div style="font-size:0.75rem; color:#64748b;">${escapeHtml(j.companyName || 'Công ty của bạn')} • ${escapeHtml(j.categoryName || 'Chung')}</div>
+                    <div style="font-weight:700; color:#0f172a;">${escapeHtml(j.title)} ${boostBadge} ${urgentBadge}</div>
+                    <div style="font-size:0.75rem; color:#64748b;">${escapeHtml(j.companyName || 'Công ty của bạn')} • ${escapeHtml(j.categoryName || 'Chung')} • 👁️ ${j.viewCount || 120} lượt xem</div>
                 </td>
                 <td style="font-weight:600; color:#059669;">${salaryText}</td>
                 <td>${escapeHtml(j.location || 'N/A')}</td>
@@ -424,6 +429,12 @@ function renderRecruiterJobsTable(jobs) {
                 </td>
                 <td>
                     <div class="table-actions">
+                        <button class="btn-action" title="Đẩy top tin (Pro Boost)" onclick="toggleJobBoost(${j.id})" style="background:${j.isBoosted ? '#ede9fe' : '#f8fafc'};">
+                            <i class="fa-solid fa-rocket" style="color:#7c3aed;"></i>
+                        </button>
+                        <button class="btn-action" title="Gắn nhãn Hot / Tuyển gấp" onclick="toggleJobUrgent(${j.id})" style="background:${j.isUrgent ? '#ffe4e6' : '#f8fafc'};">
+                            <i class="fa-solid fa-fire" style="color:#e11d48;"></i>
+                        </button>
                         <button class="btn-action" title="Chỉnh sửa tin" onclick="editRecruiterJob(${j.id})">
                             <i class="fa-solid fa-pen-to-square" style="color:#4f46e5;"></i>
                         </button>
@@ -435,6 +446,61 @@ function renderRecruiterJobsTable(jobs) {
             </tr>
         `;
     }).join('');
+}
+
+async function toggleJobBoost(id) {
+    try {
+        const res = await recruiterFetch(`/api/Subscription/jobs/${id}/boost`, { method: 'PATCH' });
+        recruiterToast(res.isBoosted ? `Đã đẩy top tin tuyển dụng! (Còn ${res.boostsRemaining} lượt Boost)` : "Đã tắt đẩy top tin.");
+        loadRecruiterJobs();
+    } catch (err) {
+        recruiterToast(err.message, 'error');
+    }
+}
+
+async function toggleJobUrgent(id) {
+    try {
+        const res = await recruiterFetch(`/api/Subscription/jobs/${id}/urgent`, { method: 'PATCH' });
+        recruiterToast(res.isUrgent ? "Đã gắn nhãn HOT / Tuyển gấp cho tin!" : "Đã gỡ nhãn HOT.");
+        loadRecruiterJobs();
+    } catch (err) {
+        recruiterToast(err.message, 'error');
+    }
+}
+
+async function runAiJdGenerator() {
+    const title = document.getElementById('recJobTitle').value.trim();
+    const level = document.getElementById('recJobExp').value;
+    const bullets = document.getElementById('aiJdBulletsInput').value.trim();
+
+    if (!title) {
+        recruiterToast("Vui lòng nhập Tiêu đề công việc trước khi dùng AI tạo JD!", "error");
+        return;
+    }
+
+    try {
+        recruiterToast("AI đang phân tích và viết JD chuẩn hóa...", "info");
+        const res = await recruiterFetch('/api/Ai/generate-jd', {
+            method: 'POST',
+            body: JSON.stringify({ title, level, bullets })
+        });
+        document.getElementById('recJobDesc').value = res.description || '';
+        document.getElementById('recJobReq').value = res.requirements || '';
+        document.getElementById('recJobBenefits').value = res.benefits || '';
+
+        const warnBox = document.getElementById('aiJdWarningsBox');
+        if (warnBox) {
+            if (res.warnings && res.warnings.length > 0) {
+                warnBox.style.display = 'block';
+                warnBox.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> ${escapeHtml(res.warnings.join(' | '))}`;
+            } else {
+                warnBox.style.display = 'none';
+            }
+        }
+        recruiterToast("AI đã hoàn thiện Mô tả, Yêu cầu & Quyền lợi!", "success");
+    } catch (err) {
+        recruiterToast("Lỗi AI JD: " + err.message, "error");
+    }
 }
 
 function filterRecruiterJobs() {
@@ -620,6 +686,7 @@ function renderRecruiterAppsTable(apps) {
 
         return `
             <tr>
+                <td><input type="checkbox" class="app-bulk-cb" value="${a.id}"></td>
                 <td>#${a.id}</td>
                 <td>
                     <div style="font-weight:700; color:#0f172a;">${escapeHtml(a.candidateName || 'Ứng viên')}</div>
@@ -765,9 +832,98 @@ function viewAppDetail(appId) {
                 </button>
             </div>
         </div>
+
+        <!-- AI Recruitment Assistant: CV Summarizer + Semantic Match + Interview Questions -->
+        <div style="background:linear-gradient(135deg, #faf5ff, #f5f3ff); border:1px solid #d8b4fe; border-radius:10px; padding:16px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                <h4 style="font-size:0.95rem; font-weight:800; color:#6b21a8; margin:0;">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Trợ lý AI Sàng lọc & Phỏng vấn (Pro)
+                </h4>
+                <button type="button" class="btn-recruiter-primary" onclick="runAiCandidateAnalysis(${app.id})" style="padding:5px 12px; font-size:0.78rem; background:#7c3aed;">
+                    <i class="fa-solid fa-brain"></i> Phân tích AI ngay
+                </button>
+            </div>
+            <div id="aiAppAnalysisResult" style="font-size:0.84rem; color:#4c1d95;">
+                Nhấn "Phân tích AI ngay" để xem tóm tắt CV 4 gạch đầu dòng, điểm tương thích ngữ nghĩa (Semantic Matching) và 5 câu hỏi phỏng vấn cá nhân hóa.
+            </div>
+        </div>
     `;
 
     document.getElementById('recruiterAppModal').classList.add('active');
+}
+
+async function runAiCandidateAnalysis(appId) {
+    const app = recruiterState.applications.find(a => a.id === appId);
+    const box = document.getElementById('aiAppAnalysisResult');
+    if (!app || !box) return;
+    box.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> AI đang tóm tắt CV, đối chiếu ngữ nghĩa và sinh câu hỏi phỏng vấn...';
+
+    try {
+        const [sumRes, matchRes, qRes] = await Promise.all([
+            recruiterFetch('/api/Ai/summarize-cv', {
+                method: 'POST',
+                body: JSON.stringify({ fullName: app.candidateName, experienceYears: 2, skills: app.coverLetter || 'React, .NET Core, Docker', education: 'Đại học CNTT', projects: 'Hệ thống Web API & SPA' })
+            }),
+            recruiterFetch('/api/Ai/semantic-match', {
+                method: 'POST',
+                body: JSON.stringify({ jobId: app.jobId, candidateSkills: app.coverLetter || 'React, Docker, .NET', candidateIntro: app.coverLetter || '' })
+            }),
+            recruiterFetch('/api/Ai/interview-questions', {
+                method: 'POST',
+                body: JSON.stringify({ jobTitle: app.jobTitle || 'Developer', jobRequirements: 'Kubernetes, React, .NET', candidateSkills: app.coverLetter || 'Docker, React', candidateIntro: app.coverLetter || '' })
+            })
+        ]);
+
+        box.innerHTML = `
+            <div style="margin-bottom:10px; padding:10px; background:#fff; border-radius:8px; border:1px solid #e9d5ff;">
+                <strong>🎯 Độ tương thích ngữ nghĩa: <span style="color:#059669;">${matchRes.score}%</span></strong>
+                <div style="font-size:0.82rem; color:#334155; margin-top:4px;">${escapeHtml(matchRes.explanation)}</div>
+            </div>
+            <div style="margin-bottom:10px; padding:10px; background:#fff; border-radius:8px; border:1px solid #e9d5ff;">
+                <strong>📄 Tóm tắt hồ sơ nhanh (AI CV Summarizer):</strong>
+                <ul style="margin:6px 0 0 18px; padding:0; color:#334155; font-size:0.82rem;">
+                    ${(sumRes.summaryBullets || []).map(b => `<li>${escapeHtml(b)}</li>`).join('')}
+                </ul>
+            </div>
+            <div style="padding:10px; background:#fff; border-radius:8px; border:1px solid #e9d5ff;">
+                <strong>💬 Gợi ý câu hỏi phỏng vấn cá nhân hóa:</strong>
+                <ol style="margin:6px 0 0 18px; padding:0; color:#334155; font-size:0.82rem;">
+                    ${(qRes.questions || []).map(q => `<li style="margin-bottom:4px;">${escapeHtml(q)}</li>`).join('')}
+                </ol>
+            </div>
+        `;
+    } catch (err) {
+        box.innerHTML = `<span style="color:#ef4444;">Lỗi AI: ${escapeHtml(err.message)}</span>`;
+    }
+}
+
+function toggleSelectAllApps(checked) {
+    document.querySelectorAll('.app-bulk-cb').forEach(cb => cb.checked = checked);
+}
+
+async function executeBulkAts(statusCode) {
+    const ids = Array.from(document.querySelectorAll('.app-bulk-cb:checked')).map(cb => parseInt(cb.value));
+    if (ids.length === 0) {
+        recruiterToast("Vui lòng tích chọn ít nhất 1 hồ sơ ứng viên!", "error");
+        return;
+    }
+
+    const defaultNote = statusCode === 2
+        ? 'Chúc mừng bạn đã vượt qua vòng sàng lọc! Chúng tôi mời bạn tham gia phỏng vấn trực tuyến.'
+        : 'Cảm ơn bạn đã quan tâm. Hiện hồ sơ chưa phù hợp với vị trí này, chúc bạn sớm tìm được cơ hội mới.';
+    const notes = prompt(`Nhập mẫu lời nhắn gửi hàng loạt cho ${ids.length} ứng viên:`, defaultNote);
+    if (notes === null) return;
+
+    try {
+        const res = await recruiterFetch('/api/Subscription/bulk-ats', {
+            method: 'POST',
+            body: JSON.stringify({ applicationIds: ids, status: statusCode, notes })
+        });
+        recruiterToast(res.message);
+        loadRecruiterApplications();
+    } catch (err) {
+        recruiterToast("Lỗi xử lý hàng loạt: " + err.message, "error");
+    }
 }
 
 async function saveAtsProgress(appId) {
@@ -803,11 +959,57 @@ async function loadTalentPool() {
     if (tbody) tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:30px;"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải danh sách kho ứng viên tiềm năng...</td></tr>';
 
     try {
-        const candidates = await recruiterFetch('/api/Profile/search');
+        const compName = recruiterState.myCompany?.name || '';
+        const [candidates, subInfo] = await Promise.all([
+            recruiterFetch(`/api/Profile/search${compName ? '?recruiterCompany=' + encodeURIComponent(compName) : ''}`),
+            recruiterFetch('/api/Subscription/my').catch(() => null)
+        ]);
         recruiterState.talentPool = candidates || [];
+        recruiterState.subscription = subInfo;
+        recruiterState.unlockedIds = subInfo?.unlockedCandidateIds || [];
+
+        const credVal = document.getElementById('talentCreditsVal');
+        if (credVal && subInfo) credVal.textContent = subInfo.cvCreditsRemaining ?? 0;
+
         renderTalentPoolTable(recruiterState.talentPool);
     } catch (err) {
         if (tbody) tbody.innerHTML = `<tr><td colspan="6" style="color:#ef4444; text-align:center;">Lỗi: ${err.message}</td></tr>`;
+    }
+}
+
+async function runNaturalLanguageSearch() {
+    const q = document.getElementById('talentNlQuery')?.value.trim();
+    if (!q) {
+        loadTalentPool();
+        return;
+    }
+
+    try {
+        recruiterToast("AI đang phân tích truy vấn tự nhiên...", "info");
+        const res = await recruiterFetch('/api/Ai/nl-search', {
+            method: 'POST',
+            body: JSON.stringify({ query: q })
+        });
+        recruiterState.talentPool = res.candidates || [];
+        renderTalentPoolTable(recruiterState.talentPool);
+        const pf = res.parsedFilters || {};
+        recruiterToast(`AI tìm thấy ${recruiterState.talentPool.length} ứng viên (Skill: ${pf.skill || 'Tất cả'}, Địa điểm: ${pf.location || 'Toàn quốc'})`);
+    } catch (err) {
+        recruiterToast("Lỗi AI Search: " + err.message, "error");
+    }
+}
+
+async function unlockCandidateContact(profileId) {
+    try {
+        const res = await recruiterFetch(`/api/Subscription/unlock-candidate/${profileId}`, { method: 'POST' });
+        if (!recruiterState.unlockedIds) recruiterState.unlockedIds = [];
+        if (!recruiterState.unlockedIds.includes(profileId)) recruiterState.unlockedIds.push(profileId);
+        const credVal = document.getElementById('talentCreditsVal');
+        if (credVal) credVal.textContent = res.cvCreditsRemaining;
+        recruiterToast(`Đã mở khóa liên hệ! (SĐT: ${res.phone} • Còn ${res.cvCreditsRemaining} Credit)`);
+        renderTalentPoolTable(recruiterState.talentPool);
+    } catch (err) {
+        recruiterToast(err.message, "error");
     }
 }
 
@@ -823,7 +1025,10 @@ function renderTalentPoolTable(candidates) {
         return;
     }
 
+    const unlockedSet = new Set(recruiterState.unlockedIds || []);
+
     tbody.innerHTML = candidates.map(c => {
+        const isUnlocked = unlockedSet.has(c.id);
         const skillsList = (c.skills || '').split(',').map(s => s.trim()).filter(s => s.length > 0);
         const skillsHtml = skillsList.length > 0
             ? skillsList.slice(0, 4).map(s => `<span class="skill-chip" style="font-size:0.75rem; background:#f1f5f9; color:#475569; padding:2px 8px; border-radius:4px; border:1px solid #cbd5e1; margin-right:4px;">${escapeHtml(s)}</span>`).join('')
@@ -839,6 +1044,10 @@ function renderTalentPoolTable(candidates) {
         const expText = c.experienceYears !== null ? `${c.experienceYears} năm kinh nghiệm` : 'Chưa cập nhật';
         const hasResume = c.resumeUrl && c.resumeUrl.trim().length > 0;
 
+        const contactDisplay = isUnlocked
+            ? `${c.email ? `<i class="fa-solid fa-envelope"></i> ${escapeHtml(c.email)}` : ''} ${c.phone ? ` • <i class="fa-solid fa-phone"></i> ${escapeHtml(c.phone)}` : ''}`
+            : `<span style="color:#94a3b8;"><i class="fa-solid fa-lock"></i> Liên hệ đã ẩn (Dùng 1 Credit để mở khóa)</span>`;
+
         return `
             <tr>
                 <td>
@@ -848,10 +1057,7 @@ function renderTalentPoolTable(candidates) {
                         </div>
                         <div>
                             <div style="font-weight:700; color:#0f172a;">${escapeHtml(c.fullName || c.username)}</div>
-                            <div style="font-size:0.75rem; color:#64748b;">
-                                ${c.email ? `<i class="fa-solid fa-envelope"></i> ${escapeHtml(c.email)}` : ''}
-                                ${c.phone ? ` • <i class="fa-solid fa-phone"></i> ${escapeHtml(c.phone)}` : ''}
-                            </div>
+                            <div style="font-size:0.75rem; color:#64748b;">${contactDisplay}</div>
                         </div>
                     </div>
                 </td>
@@ -861,15 +1067,15 @@ function renderTalentPoolTable(candidates) {
                 <td><span style="font-size:0.85rem; color:#64748b;"><i class="fa-solid fa-location-dot"></i> ${escapeHtml(c.address || 'Toàn quốc')}</span></td>
                 <td>
                     <div style="display:flex; gap:6px;">
-                        ${hasResume ? `
+                        ${!isUnlocked ? `
+                            <button type="button" class="btn-recruiter-primary" onclick="unlockCandidateContact(${c.id})" style="padding:5px 10px; font-size:0.75rem; background:#f59e0b;">
+                                <i class="fa-solid fa-unlock"></i> Mở khóa (1 Credit)
+                            </button>
+                        ` : (hasResume ? `
                             <a href="${escapeHtml(c.resumeUrl)}" target="_blank" class="btn-recruiter-primary" style="padding:5px 10px; font-size:0.75rem; text-decoration:none;" title="Xem CV ứng viên">
                                 <i class="fa-solid fa-file-pdf"></i> Xem CV
                             </a>
-                        ` : `
-                            <button class="btn-recruiter-primary" style="padding:5px 10px; font-size:0.75rem; opacity:0.6; cursor:not-allowed;" title="Ứng viên chưa tải lên CV file">
-                                Chưa có CV
-                            </button>
-                        `}
+                        ` : `<span class="badge" style="background:#dcfce7; color:#15803d;">Đã mở khóa</span>`)}
                     </div>
                 </td>
             </tr>
@@ -999,6 +1205,181 @@ async function handleRecruiterCompanySubmit(e) {
     } catch (err) {
         recruiterToast(err.message, 'error');
     }
+}
+
+// ==========================================================================
+// 5. Pro Subscription, Credits, Funnel & Team Seats
+// ==========================================================================
+async function loadSubscriptionDashboard() {
+    try {
+        const [mySub, plans] = await Promise.all([
+            recruiterFetch('/api/Subscription/my'),
+            recruiterFetch('/api/Subscription/plans')
+        ]);
+        recruiterState.subscription = mySub;
+        recruiterState.plans = plans || [];
+
+        if (document.getElementById('subPlanName')) document.getElementById('subPlanName').textContent = mySub.planCode || 'Pro';
+        if (document.getElementById('subCreditsVal')) document.getElementById('subCreditsVal').textContent = mySub.cvCreditsRemaining ?? 0;
+        if (document.getElementById('subBoostsVal')) document.getElementById('subBoostsVal').textContent = mySub.boostsRemaining ?? 0;
+        if (document.getElementById('subAiVal')) document.getElementById('subAiVal').textContent = mySub.aiQuotaRemaining ?? 0;
+
+        // Render Funnel
+        const f = mySub.funnel || { totalViews: 0, totalApps: 0, interviewCount: 0, offeredCount: 0 };
+        const convRate = f.totalViews > 0 ? ((f.totalApps / f.totalViews) * 100).toFixed(1) : '0.0';
+        const intRate = f.totalApps > 0 ? ((f.interviewCount / f.totalApps) * 100).toFixed(1) : '0.0';
+        const funnelEl = document.getElementById('subFunnelBars');
+        if (funnelEl) {
+            funnelEl.innerHTML = `
+                <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:14px; text-align:center;">
+                    <div style="font-size:1.4rem; font-weight:800; color:#4f46e5;">${f.totalViews}</div>
+                    <div style="font-size:0.8rem; color:#64748b; font-weight:600;">1. Lượt xem tin</div>
+                </div>
+                <div style="background:#f0f9ff; border:1px solid #bae6fd; border-radius:10px; padding:14px; text-align:center;">
+                    <div style="font-size:1.4rem; font-weight:800; color:#0284c7;">${f.totalApps}</div>
+                    <div style="font-size:0.8rem; color:#0369a1; font-weight:600;">2. Lượt nộp (${convRate}%)</div>
+                </div>
+                <div style="background:#faf5ff; border:1px solid #e9d5ff; border-radius:10px; padding:14px; text-align:center;">
+                    <div style="font-size:1.4rem; font-weight:800; color:#7c3aed;">${f.interviewCount}</div>
+                    <div style="font-size:0.8rem; color:#6b21a8; font-weight:600;">3. Mời phỏng vấn (${intRate}%)</div>
+                </div>
+                <div style="background:#ecfdf5; border:1px solid #a7f3d0; border-radius:10px; padding:14px; text-align:center;">
+                    <div style="font-size:1.4rem; font-weight:800; color:#059669;">${f.offeredCount}</div>
+                    <div style="font-size:0.8rem; color:#047857; font-weight:600;">4. Trúng tuyển</div>
+                </div>
+            `;
+        }
+
+        // Render Plans
+        const plansEl = document.getElementById('subPlansGrid');
+        if (plansEl) {
+            plansEl.innerHTML = plans.map(p => {
+                const isCurrent = p.code === mySub.planCode;
+                const priceText = p.priceMonthly === 0 ? 'Miễn phí' : `${(p.priceMonthly / 1000000).toFixed(1)} Triệu / tháng`;
+                return `
+                    <div style="border:2px solid ${isCurrent ? '#4f46e5' : '#e2e8f0'}; border-radius:12px; padding:18px; background:${isCurrent ? '#f5f3ff' : '#fff'}; display:flex; flex-direction:column; justify-content:space-between;">
+                        <div>
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                                <strong style="font-size:1.05rem; color:#0f172a;">${escapeHtml(p.name)}</strong>
+                                ${isCurrent ? '<span class="badge" style="background:#4f46e5; color:#fff;">Đang dùng</span>' : ''}
+                            </div>
+                            <div style="font-size:1.3rem; font-weight:800; color:#4f46e5; margin-bottom:10px;">${priceText}</div>
+                            <p style="font-size:0.8rem; color:#64748b; margin-bottom:12px;">${escapeHtml(p.description)}</p>
+                            <ul style="font-size:0.82rem; color:#334155; padding-left:18px; margin-bottom:16px;">
+                                <li>Tin tuyển dụng: <strong>${p.maxActiveJobs < 0 ? 'Không giới hạn' : p.maxActiveJobs + ' tin'}</strong></li>
+                                <li>Thành viên (Seats): <strong>${p.maxSeats < 0 ? 'Không giới hạn' : p.maxSeats + ' tài khoản'}</strong></li>
+                                <li>Credit mở CV: <strong>${p.monthlyCvCredits} lượt/tháng</strong></li>
+                                <li>Đẩy top (Boost): <strong>${p.monthlyBoosts} lượt/tháng</strong></li>
+                                <li>Lượt AI hỗ trợ: <strong>${p.monthlyAiQuota} lượt/tháng</strong></li>
+                            </ul>
+                        </div>
+                        <button type="button" class="btn-recruiter-primary" onclick="upgradeSubscriptionPlan('${p.code}')" ${isCurrent ? 'disabled style="opacity:0.6; cursor:default; width:100%; justify-content:center;"' : 'style="width:100%; justify-content:center;"'}>
+                            ${isCurrent ? 'Gói hiện tại' : 'Chọn gói ' + p.code}
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Render Team Seats
+        let seats = [];
+        try { seats = JSON.parse(mySub.teamSeatsJson || '[]'); } catch (e) {}
+        recruiterState.teamSeats = seats;
+        renderTeamSeats();
+    } catch (err) {
+        recruiterToast("Lỗi tải gói dịch vụ: " + err.message, "error");
+    }
+}
+
+function renderTeamSeats() {
+    const el = document.getElementById('teamSeatsList');
+    if (!el) return;
+    const seats = recruiterState.teamSeats || [];
+    if (seats.length === 0) {
+        el.innerHTML = '<div style="color:#64748b; font-size:0.85rem;">Chưa có thành viên phụ nào.</div>';
+        return;
+    }
+    el.innerHTML = seats.map((s, idx) => `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px;">
+            <div>
+                <strong style="color:#0f172a;">${escapeHtml(s.name)}</strong>
+                <span class="badge" style="background:#e0e7ff; color:#4338ca; margin-left:6px;">${escapeHtml(s.role)}</span>
+                <div style="font-size:0.78rem; color:#64748b;">${escapeHtml(s.email)}</div>
+            </div>
+            <button type="button" class="btn-action delete" onclick="removeTeamSeat(${idx})"><i class="fa-solid fa-trash"></i></button>
+        </div>
+    `).join('');
+}
+
+async function addTeamSeatPrompt() {
+    const name = prompt("Nhập tên thành viên mới (VD: Trần Minh - Tech Lead):");
+    if (!name) return;
+    const email = prompt("Nhập Email thành viên:");
+    if (!email) return;
+    const role = prompt("Nhập vai trò (HR / Tech Lead / Interviewer):", "Tech Lead") || "HR";
+
+    const seats = recruiterState.teamSeats || [];
+    seats.push({ name: name.trim(), email: email.trim(), role: role.trim() });
+
+    try {
+        await recruiterFetch('/api/Subscription/team-seats', {
+            method: 'POST',
+            body: JSON.stringify({ seats })
+        });
+        recruiterToast("Đã thêm thành viên nhóm ATS!");
+        renderTeamSeats();
+    } catch (err) {
+        recruiterToast(err.message, "error");
+    }
+}
+
+async function removeTeamSeat(idx) {
+    const seats = recruiterState.teamSeats || [];
+    seats.splice(idx, 1);
+    await recruiterFetch('/api/Subscription/team-seats', {
+        method: 'POST',
+        body: JSON.stringify({ seats })
+    });
+    renderTeamSeats();
+}
+
+async function upgradeSubscriptionPlan(planCode) {
+    try {
+        const res = await recruiterFetch('/api/Subscription/upgrade', {
+            method: 'POST',
+            body: JSON.stringify({ planCode })
+        });
+        recruiterToast(res.message);
+        loadSubscriptionDashboard();
+    } catch (err) {
+        recruiterToast(err.message, "error");
+    }
+}
+
+async function buyExtraCredits(credits) {
+    try {
+        const res = await recruiterFetch('/api/Subscription/buy-credits', {
+            method: 'POST',
+            body: JSON.stringify({ credits })
+        });
+        recruiterToast(res.message);
+        loadSubscriptionDashboard();
+    } catch (err) {
+        recruiterToast(err.message, "error");
+    }
+}
+
+function exportFunnelCsv() {
+    const f = recruiterState.subscription?.funnel || { totalViews: 0, totalApps: 0, interviewCount: 0, offeredCount: 0 };
+    const csv = `\uFEFFChi so,So luong\nLuot xem tin,${f.totalViews}\nLuot nop ho so,${f.totalApps}\nMoi phong van,${f.interviewCount}\nTrung tuyen,${f.offeredCount}\n`;
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'BaoCao_Pheu_TuyenDung.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+    recruiterToast("Đã xuất file báo cáo CSV/Excel!");
 }
 
 // Escape HTML utility

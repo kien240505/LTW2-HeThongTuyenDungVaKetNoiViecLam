@@ -11,7 +11,7 @@
     <!-- FontAwesome 6 -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <!-- Admin & Recruiter Portal CSS -->
-    <link rel="stylesheet" href="css/admin.css?v=3.1">
+    <link rel="stylesheet" href="css/admin.css?v=4.0">
     <style>
         .recruiter-badge {
             background: linear-gradient(135deg, #06b6d4, #0891b2) !important;
@@ -82,10 +82,14 @@
                     <span>Kho ứng viên tiềm năng</span>
                 </li>
 
-                <li class="sidebar-label">Doanh nghiệp</li>
+                <li class="sidebar-label">Doanh nghiệp & Gói Pro</li>
                 <li class="sidebar-item" data-tab="company">
                     <i class="fa-solid fa-building"></i>
                     <span>Hồ sơ Doanh nghiệp</span>
+                </li>
+                <li class="sidebar-item" data-tab="subscription">
+                    <i class="fa-solid fa-crown" style="color:#f59e0b;"></i>
+                    <span>Gói Pro & Báo cáo Phễu</span>
                 </li>
             </ul>
         </div>
@@ -94,7 +98,6 @@
             <a href="index.html" style="color:#94a3b8; font-size:0.85rem; display:flex; align-items:center; gap:8px; text-decoration:none;">
                 <i class="fa-solid fa-arrow-left"></i> Về trang tìm việc (Ứng viên)
             </a>
-            <i class="fa-solid fa-database" title="Đồng bộ SQL Server Database" style="color:#10b981;"></i>
         </div>
     </aside>
 
@@ -106,25 +109,6 @@
                 <h2 id="recruiterPageTitle">Tổng quan Tuyển dụng</h2>
             </div>
             <div class="topbar-actions">
-                <div style="position:relative;">
-                    <select id="quickRecruiterSelector" onchange="switchRecruiterAccount(this.value)" style="padding:7px 12px; border-radius:8px; border:1px solid #0891b2; background:#ecfeff; color:#0e7490; font-size:0.83rem; font-weight:700; cursor:pointer;">
-                        <option value="">-- Đổi Nhà Tuyển Dụng --</option>
-                        <option value="FPT Software">🏢 FPT Software</option>
-                        <option value="VNG Corporation">🎮 VNG Corporation</option>
-                        <option value="Viettel Digital">📱 Viettel Digital</option>
-                        <option value="VNPT Technology">🌐 VNPT Technology</option>
-                        <option value="CMC Global">💻 CMC Global</option>
-                        <option value="Axon Active Vietnam">⚡ Axon Active Vietnam</option>
-                        <option value="Rikkeisoft">🎯 Rikkeisoft</option>
-                    </select>
-                </div>
-                <button class="btn-recruiter-primary" onclick="openRecruiterJobModal()">
-                    <i class="fa-solid fa-plus-circle"></i> Đăng tin tuyển dụng mới
-                </button>
-                <div id="dbStatusPill" style="font-size:0.82rem; color:#059669; font-weight:600; display:flex; align-items:center; gap:6px; background:#ecfdf5; padding:6px 12px; border-radius:999px;">
-                    <span style="display:inline-block; width:8px; height:8px; background:#10b981; border-radius:50%;"></span>
-                    SQL Server Connected
-                </div>
                 <div class="admin-avatar-pill">
                     <div class="admin-avatar-img" style="background:#0891b2;" id="recruiterAvatarLetter">HR</div>
                     <div style="font-size:0.85rem; font-weight:700;" id="recruiterHeaderName">Nhà tuyển dụng</div>
@@ -288,10 +272,25 @@
                             Tổng số: 0 hồ sơ
                         </div>
                     </div>
+                    <!-- Bulk ATS Action Bar -->
+                    <div style="padding:10px 24px; background:#f8fafc; border-bottom:1px solid #e2e8f0; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+                        <div style="font-size:0.82rem; color:#475569; font-weight:600;">
+                            <i class="fa-solid fa-bolt" style="color:#f59e0b;"></i> Xử lý hàng loạt (ATS Automation):
+                        </div>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                            <button type="button" class="btn-recruiter-primary" onclick="executeBulkAts(2)" style="padding:5px 12px; font-size:0.78rem; background:#7c3aed;">
+                                <i class="fa-solid fa-calendar-check"></i> Mời phỏng vấn hàng loạt
+                            </button>
+                            <button type="button" class="btn-recruiter-primary" onclick="executeBulkAts(4)" style="padding:5px 12px; font-size:0.78rem; background:#e11d48;">
+                                <i class="fa-solid fa-envelope"></i> Gửi Email từ chối hàng loạt
+                            </button>
+                        </div>
+                    </div>
                     <div class="admin-table-wrapper">
                         <table class="admin-table">
                             <thead>
                                 <tr>
+                                    <th style="width:36px;"><input type="checkbox" id="selectAllAppsCb" onchange="toggleSelectAllApps(this.checked)"></th>
                                     <th>Mã đơn</th>
                                     <th>Ứng viên</th>
                                     <th>Vị trí ứng tuyển</th>
@@ -313,10 +312,10 @@
             <div id="view-talent-pool" class="admin-view" style="display:none;">
                 <div class="admin-table-container">
                     <div class="admin-table-header">
-                        <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
-                            <div class="search-box-admin" style="min-width:280px;">
+                        <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap; flex:1;">
+                            <div class="search-box-admin" style="min-width:260px;">
                                 <i class="fa-solid fa-magnifying-glass"></i>
-                                <input type="text" id="talentSearchKeyword" placeholder="Tìm theo kỹ năng (.NET, React, Python, Figma...)" oninput="filterTalentPool()">
+                                <input type="text" id="talentSearchKeyword" placeholder="Tìm theo kỹ năng (.NET, React, Python...)" oninput="filterTalentPool()">
                             </div>
                             <select id="talentFilterStatus" onchange="filterTalentPool()" style="padding:8px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.85rem;">
                                 <option value="">Tất cả trạng thái tìm việc</option>
@@ -324,9 +323,20 @@
                                 <option value="Sẵn sàng nhận cơ hội mới">🟡 Sẵn sàng nhận cơ hội mới</option>
                                 <option value="Tạm thời không tìm việc">⚪ Tạm thời không tìm việc</option>
                             </select>
+                            <div style="display:flex; gap:6px; align-items:center; flex:1; min-width:260px;">
+                                <input type="text" id="talentNlQuery" placeholder="✨ AI Tìm tự nhiên: VD 'Tìm lập trình viên React trên 2 năm tại Đà Nẵng'" style="flex:1; padding:8px 12px; border:1px solid #8b5cf6; border-radius:8px; font-size:0.84rem; background:#faf5ff;">
+                                <button type="button" class="btn-recruiter-primary" onclick="runNaturalLanguageSearch()" style="background:linear-gradient(135deg, #7c3aed, #4f46e5); padding:8px 12px;">
+                                    <i class="fa-solid fa-wand-magic-sparkles"></i> AI Tìm
+                                </button>
+                            </div>
                         </div>
-                        <div id="talentCountBadge" style="font-size:0.85rem; font-weight:700; color:#0891b2; background:#e0f2fe; padding:6px 14px; border-radius:999px;">
-                            Kho ứng viên: Đang tải...
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <div id="talentCreditsBadge" style="font-size:0.85rem; font-weight:700; color:#b45309; background:#fef3c7; padding:6px 14px; border-radius:999px;">
+                                <i class="fa-solid fa-coins"></i> Credit: <span id="talentCreditsVal">0</span>
+                            </div>
+                            <div id="talentCountBadge" style="font-size:0.85rem; font-weight:700; color:#0891b2; background:#e0f2fe; padding:6px 14px; border-radius:999px;">
+                                Kho ứng viên: Đang tải...
+                            </div>
                         </div>
                     </div>
                     <div class="admin-table-wrapper">
@@ -433,6 +443,76 @@
                 </div>
             </div>
 
+            <!-- 5. VIEW: PRO SUBSCRIPTION, CREDITS, FUNNEL & TEAM SEATS -->
+            <div id="view-subscription" class="admin-view" style="display:none;">
+                <!-- Summary Quotas -->
+                <div class="stats-cards-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-bottom:24px;">
+                    <div class="stat-card">
+                        <div class="stat-card-icon" style="background:#fef3c7; color:#d97706;"><i class="fa-solid fa-crown"></i></div>
+                        <div class="stat-card-content">
+                            <h3 id="subPlanName">Pro</h3>
+                            <p>Gói dịch vụ hiện tại</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-card-icon" style="background:#e0f2fe; color:#0284c7;"><i class="fa-solid fa-coins"></i></div>
+                        <div class="stat-card-content">
+                            <h3 id="subCreditsVal">40</h3>
+                            <p>Credit mở khóa CV</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-card-icon" style="background:#f5f3ff; color:#7c3aed;"><i class="fa-solid fa-rocket"></i></div>
+                        <div class="stat-card-content">
+                            <h3 id="subBoostsVal">4</h3>
+                            <p>Lượt Đẩy top (Boost)</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-card-icon" style="background:#ecfdf5; color:#059669;"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+                        <div class="stat-card-content">
+                            <h3 id="subAiVal">200</h3>
+                            <p>Hạn mức AI / tháng</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Conversion Funnel & Export -->
+                <div class="admin-card" style="padding:20px; margin-bottom:24px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
+                        <h3 style="margin:0; font-size:1.05rem; font-weight:800;"><i class="fa-solid fa-filter-circle-dollar" style="color:#0891b2;"></i> Báo cáo Phễu Chuyển đổi Tuyển dụng</h3>
+                        <div style="display:flex; gap:8px;">
+                            <button type="button" class="btn-recruiter-primary" onclick="buyExtraCredits(20)" style="background:#f59e0b;">
+                                <i class="fa-solid fa-plus"></i> Nạp +20 Credit
+                            </button>
+                            <button type="button" class="btn-recruiter-primary" onclick="exportFunnelCsv()" style="background:#059669;">
+                                <i class="fa-solid fa-file-excel"></i> Xuất báo cáo CSV/Excel
+                            </button>
+                        </div>
+                    </div>
+                    <div id="subFunnelBars" style="display:grid; grid-template-columns: repeat(4, 1fr); gap:14px;">
+                        <!-- Dynamic Funnel -->
+                    </div>
+                </div>
+
+                <!-- 3 Tier Plans -->
+                <div class="admin-card" style="padding:20px; margin-bottom:24px;">
+                    <h3 style="margin:0 0 16px 0; font-size:1.05rem; font-weight:800;"><i class="fa-solid fa-layer-group" style="color:#4f46e5;"></i> Nâng cấp Gói Dịch vụ Nhà Tuyển Dụng</h3>
+                    <div id="subPlansGrid" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap:16px;">
+                        <!-- Dynamic Plans -->
+                    </div>
+                </div>
+
+                <!-- Team Seats -->
+                <div class="admin-card" style="padding:20px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+                        <h3 style="margin:0; font-size:1.05rem; font-weight:800;"><i class="fa-solid fa-users-gear" style="color:#7c3aed;"></i> Thành viên nhóm cùng quản lý ATS (Seats)</h3>
+                        <button type="button" class="btn-recruiter-primary" onclick="addTeamSeatPrompt()"><i class="fa-solid fa-user-plus"></i> Thêm thành viên (HR / Tech Lead)</button>
+                    </div>
+                    <div id="teamSeatsList" style="display:flex; flex-direction:column; gap:8px;"></div>
+                </div>
+            </div>
+
         </main>
     </div>
 
@@ -446,6 +526,18 @@
             <form id="recruiterJobModalForm" onsubmit="handleRecruiterJobSubmit(event)">
                 <input type="hidden" id="recJobId">
                 <div class="admin-modal-body">
+                    <!-- AI JD Generator Assistant -->
+                    <div style="background:linear-gradient(135deg, #f5f3ff, #eef2ff); border:1px solid #c4b5fd; border-radius:10px; padding:14px; margin-bottom:16px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                            <strong style="font-size:0.88rem; color:#5b21b6;"><i class="fa-solid fa-wand-magic-sparkles"></i> AI JD Generator (Tạo & Tối ưu JD tự động)</strong>
+                            <button type="button" class="btn-recruiter-primary" onclick="runAiJdGenerator()" style="padding:5px 12px; font-size:0.78rem; background:#7c3aed;">
+                                <i class="fa-solid fa-sparkles"></i> AI Viết JD ngay
+                            </button>
+                        </div>
+                        <textarea id="aiJdBulletsInput" rows="2" placeholder="Nhập 2-3 gạch đầu dòng yêu cầu cốt lõi (VD: Phát triển API .NET 8, tối ưu SQL Server, kinh nghiệm React)..." style="width:100%; padding:8px 10px; border:1px solid #ddd6fe; border-radius:6px; font-size:0.82rem; background:#fff;"></textarea>
+                        <div id="aiJdWarningsBox" style="display:none; margin-top:8px; font-size:0.78rem; color:#b45309; background:#fef3c7; padding:8px 10px; border-radius:6px;"></div>
+                    </div>
+
                     <div style="margin-bottom:14px;">
                         <label style="display:block; font-size:0.85rem; font-weight:600; margin-bottom:4px;">Tiêu đề công việc *</label>
                         <input type="text" id="recJobTitle" required placeholder="Ví dụ: Senior .NET Backend Developer" style="width:100%; padding:9px 12px; border:1px solid #cbd5e1; border-radius:6px;">
@@ -561,45 +653,6 @@
             </div>
 
             <div style="padding: 0 24px 24px 24px;">
-                <!-- Fast 1-Click Login for Top Hiring Companies -->
-                <div style="margin-bottom: 16px;">
-                    <label style="display: block; font-size: 0.82rem; font-weight: 700; margin-bottom: 8px; color: #0891b2; text-transform: uppercase; letter-spacing: 0.5px;">
-                        ⚡ Đăng nhập theo đúng tên công ty tuyển dụng:
-                    </label>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-                        <button type="button" onclick="quickLoginRecruiter('FPT Software')" style="padding: 9px 12px; background: #f0fdf4; border: 1px solid #86efac; border-radius: 8px; text-align: left; cursor: pointer; transition: all 0.2s;">
-                            <div style="font-weight: 700; font-size: 0.82rem; color: #166534;">🏢 FPT Software</div>
-                            <div style="font-size: 0.72rem; color: #15803d;">Mật khẩu: 123456</div>
-                        </button>
-                        <button type="button" onclick="quickLoginRecruiter('VNG Corporation')" style="padding: 9px 12px; background: #eff6ff; border: 1px solid #93c5fd; border-radius: 8px; text-align: left; cursor: pointer; transition: all 0.2s;">
-                            <div style="font-weight: 700; font-size: 0.82rem; color: #1e40af;">🎮 VNG Corporation</div>
-                            <div style="font-size: 0.72rem; color: #2563eb;">Mật khẩu: 123456</div>
-                        </button>
-                        <button type="button" onclick="quickLoginRecruiter('Viettel Digital')" style="padding: 9px 12px; background: #faf5ff; border: 1px solid #d8b4fe; border-radius: 8px; text-align: left; cursor: pointer; transition: all 0.2s;">
-                            <div style="font-weight: 700; font-size: 0.82rem; color: #6b21a8;">📱 Viettel Digital</div>
-                            <div style="font-size: 0.72rem; color: #7c3aed;">Mật khẩu: 123456</div>
-                        </button>
-                        <button type="button" onclick="quickLoginRecruiter('VNPT Technology')" style="padding: 9px 12px; background: #fefce8; border: 1px solid #fde047; border-radius: 8px; text-align: left; cursor: pointer; transition: all 0.2s;">
-                            <div style="font-weight: 700; font-size: 0.82rem; color: #854d0e;">🌐 VNPT Technology</div>
-                            <div style="font-size: 0.72rem; color: #ca8a04;">Mật khẩu: 123456</div>
-                        </button>
-                        <button type="button" onclick="quickLoginRecruiter('CMC Global')" style="padding: 9px 12px; background: #ecfeff; border: 1px solid #a5f3fc; border-radius: 8px; text-align: left; cursor: pointer; transition: all 0.2s;">
-                            <div style="font-weight: 700; font-size: 0.82rem; color: #0e7490;">💻 CMC Global</div>
-                            <div style="font-size: 0.72rem; color: #0891b2;">Mật khẩu: 123456</div>
-                        </button>
-                        <button type="button" onclick="quickLoginRecruiter('Axon Active Vietnam')" style="padding: 9px 12px; background: #fff1f2; border: 1px solid #fecdd3; border-radius: 8px; text-align: left; cursor: pointer; transition: all 0.2s;">
-                            <div style="font-weight: 700; font-size: 0.82rem; color: #9f1239;">⚡ Axon Active Vietnam</div>
-                            <div style="font-size: 0.72rem; color: #e11d48;">Mật khẩu: 123456</div>
-                        </button>
-                    </div>
-                </div>
-
-                <div style="display:flex; align-items:center; gap:10px; margin: 16px 0;">
-                    <div style="flex:1; height:1px; background:#e2e8f0;"></div>
-                    <span style="font-size:0.75rem; color:#94a3b8; font-weight:600;">HOẶC NHẬP TÊN CÔNG TY ĐĂNG NHẬP</span>
-                    <div style="flex:1; height:1px; background:#e2e8f0;"></div>
-                </div>
-
                 <form id="recruiterLoginForm" onsubmit="handleRecruiterLoginSubmit(event)">
                     <div style="margin-bottom: 12px;">
                         <label style="display: block; font-size: 0.83rem; font-weight: 700; margin-bottom: 4px; color: #334155;">Tên công ty hoặc Email HR</label>
@@ -631,6 +684,6 @@
     <div id="recruiterToastContainer" style="position:fixed; bottom:24px; right:24px; display:flex; flex-direction:column; gap:8px; z-index:99999;"></div>
 
     <!-- Recruiter Logic JS -->
-    <script src="js/recruiter.js?v=4.0"></script>
+    <script src="js/recruiter.js?v=5.0"></script>
 </body>
 </html>
