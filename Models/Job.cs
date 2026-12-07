@@ -44,6 +44,10 @@ public class Job
 
     public int ViewCount { get; set; } = 0;
 
+    public string ApprovalStatus { get; set; } = "Approved"; // Pending | Approved | Rejected
+
+    public string? AdminReviewNote { get; set; }
+
     // Quan hệ với Company
     public Company? Company { get; set; }
 

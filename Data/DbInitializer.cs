@@ -7,6 +7,31 @@ public static class DbInitializer
 {
     public static void Seed(AppDbContext db)
     {
+        // 0. Ensure schema updates for ApprovalStatus, AdminReviewNote, and PaymentTransactions
+        db.Database.ExecuteSqlRaw(@"
+            IF COL_LENGTH('Jobs', 'ApprovalStatus') IS NULL
+                ALTER TABLE Jobs ADD ApprovalStatus nvarchar(50) NOT NULL DEFAULT 'Approved';
+            IF COL_LENGTH('Jobs', 'AdminReviewNote') IS NULL
+                ALTER TABLE Jobs ADD AdminReviewNote nvarchar(500) NULL;
+            IF OBJECT_ID('PaymentTransactions', 'U') IS NULL
+            BEGIN
+                CREATE TABLE PaymentTransactions (
+                    Id INT IDENTITY(1,1) PRIMARY KEY,
+                    CompanyId INT NOT NULL,
+                    CompanyName nvarchar(200) NOT NULL DEFAULT '',
+                    TransactionCode nvarchar(50) NOT NULL,
+                    PlanCode nvarchar(50) NOT NULL,
+                    PlanName nvarchar(150) NOT NULL DEFAULT '',
+                    Amount decimal(18,2) NOT NULL,
+                    PaymentMethod nvarchar(50) NOT NULL DEFAULT 'VietQR',
+                    Status nvarchar(30) NOT NULL DEFAULT 'Completed',
+                    Note nvarchar(500) NULL,
+                    CreatedAt datetime2 NOT NULL DEFAULT GETUTCDATE(),
+                    PaidAt datetime2 NULL
+                );
+            END
+        ");
+
         // 1. Ensure Companies
         if (!db.Companies.Any(c => c.Name == "FPT Tech Solutions"))
         {
@@ -730,5 +755,22 @@ public static class DbInitializer
             }
         }
         db.SaveChanges();
+
+        // Ensure at least 10 featured/boosted jobs exist for the 10 Featured Ads showcase
+        var boostedCount = db.Jobs.Count(j => j.IsBoosted && j.IsActive && j.ApprovalStatus == "Approved");
+        if (boostedCount < 10)
+        {
+            var topCandidates = db.Jobs
+                .Where(j => !j.IsBoosted && j.IsActive && j.ApprovalStatus == "Approved")
+                .OrderByDescending(j => j.SalaryMax ?? j.Salary)
+                .ThenByDescending(j => j.Id)
+                .Take(10 - boostedCount)
+                .ToList();
+            foreach (var job in topCandidates)
+            {
+                job.IsBoosted = true;
+            }
+            if (topCandidates.Count > 0) db.SaveChanges();
+        }
     }
 }

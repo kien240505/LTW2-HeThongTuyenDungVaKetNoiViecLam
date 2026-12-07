@@ -27,6 +27,7 @@ public class AppDbContext : DbContext
     public DbSet<SubscriptionPlan> SubscriptionPlans => Set<SubscriptionPlan>();
     public DbSet<CompanySubscription> CompanySubscriptions => Set<CompanySubscription>();
     public DbSet<UnlockedCandidate> UnlockedCandidates => Set<UnlockedCandidate>();
+    public DbSet<PaymentTransaction> PaymentTransactions => Set<PaymentTransaction>();
 
     public static ApplicationStatus ParseStatus(string? val)
     {

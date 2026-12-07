@@ -24,5 +24,7 @@ public class JobResponseDto
     public bool IsBoosted { get; set; } = false;
     public bool IsUrgent { get; set; } = false;
     public int ViewCount { get; set; } = 0;
+    public string ApprovalStatus { get; set; } = "Approved";
+    public string? AdminReviewNote { get; set; }
     public List<string> Skills { get; set; } = new();
 }
