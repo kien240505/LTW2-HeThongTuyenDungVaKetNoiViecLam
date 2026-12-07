@@ -39,6 +39,7 @@
                 <li class="sidebar-item" data-tab="jobs">
                     <i class="fa-solid fa-briefcase"></i>
                     <span>Quản lý Việc làm</span>
+                    <span id="sidebarPendingJobsBadge" style="display:none; margin-left:auto; background:#f59e0b; color:#fff; font-size:0.7rem; font-weight:800; padding:2px 7px; border-radius:999px;">0</span>
                 </li>
                 <li class="sidebar-item" data-tab="companies">
                     <i class="fa-solid fa-building"></i>
@@ -51,6 +52,11 @@
                 <li class="sidebar-item" data-tab="reports">
                     <i class="fa-solid fa-shield-halved"></i>
                     <span>Kiểm duyệt & Báo cáo</span>
+                </li>
+                <li class="sidebar-item" data-tab="payments">
+                    <i class="fa-solid fa-credit-card"></i>
+                    <span>Duyệt Thanh toán</span>
+                    <span id="sidebarPendingPaymentsBadge" style="display:none; margin-left:auto; background:#10b981; color:#fff; font-size:0.7rem; font-weight:800; padding:2px 7px; border-radius:999px;">0</span>
                 </li>
 
                 <li class="sidebar-label">Hệ thống & Dữ liệu</li>
@@ -245,8 +251,10 @@
                             <input type="text" id="adminJobSearch" placeholder="Tìm tiêu đề, công ty..." oninput="filterAdminJobs()" style="padding:8px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.85rem; min-width:210px;">
                             <select id="adminJobStatusFilter" onchange="filterAdminJobs()" style="padding:8px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.85rem;">
                                 <option value="all">Tất cả tin đăng</option>
-                                <option value="active">Đang hiển thị</option>
-                                <option value="hidden">Đã ẩn / Tạm dừng</option>
+                                <option value="pending">⏳ Chờ Admin duyệt</option>
+                                <option value="active">✅ Đã duyệt &amp; Đang hiển thị</option>
+                                <option value="rejected">❌ Đã từ chối</option>
+                                <option value="hidden">○ Đã ẩn / Tạm dừng</option>
                                 <option value="flagged">⚠️ Cảnh báo từ khóa nhạy cảm</option>
                             </select>
                         </div>
@@ -349,6 +357,48 @@
                             </thead>
                             <tbody id="adminReportsTableBody">
                                 <!-- Dynamic Reports -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: PAYMENTS APPROVAL -->
+            <div id="tab-payments" class="admin-tab-view">
+                <div class="admin-card">
+                    <div class="admin-card-header" style="flex-wrap:wrap; gap:12px;">
+                        <div>
+                            <h3 style="margin:0;"><i class="fa-solid fa-credit-card" style="color:#059669;"></i> Duyệt Thanh Toán Gói Doanh Nghiệp</h3>
+                            <p style="margin:4px 0 0 0; font-size:0.8rem; color:#64748b;">Xác nhận các giao dịch nâng cấp gói Pro/Enterprise hoặc nạp Credit trước khi kích hoạt cho doanh nghiệp</p>
+                        </div>
+                        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+                            <select id="adminPaymentStatusFilter" onchange="filterAdminTransactions()" style="padding:8px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.85rem;">
+                                <option value="all">Tất cả giao dịch</option>
+                                <option value="Pending">⏳ Chờ Admin duyệt</option>
+                                <option value="Completed">✅ Đã duyệt &amp; Kích hoạt</option>
+                                <option value="Rejected">❌ Đã từ chối</option>
+                            </select>
+                            <button type="button" class="btn btn-primary" onclick="loadAdminTransactions()" style="background:#059669; color:#fff; border:none; padding:8px 16px; border-radius:8px; font-weight:600; cursor:pointer;">
+                                <i class="fa-solid fa-rotate"></i> Làm mới
+                            </button>
+                        </div>
+                    </div>
+                    <div class="admin-table-wrapper">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>Mã GD</th>
+                                    <th>Doanh nghiệp</th>
+                                    <th>Gói / Dịch vụ</th>
+                                    <th>Số tiền</th>
+                                    <th>Phương thức</th>
+                                    <th>Thời gian</th>
+                                    <th>Trạng thái</th>
+                                    <th>Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminPaymentsTableBody">
+                                <!-- Dynamic Payments -->
                             </tbody>
                         </table>
                     </div>
@@ -626,6 +676,6 @@
     <div id="adminToastContainer" style="position:fixed; bottom:24px; right:24px; display:flex; flex-direction:column; gap:8px; z-index:99999;"></div>
 
     <!-- Admin Logic JS -->
-    <script src="js/admin.js?v=5.0"></script>
+    <script src="js/admin.js?v=8.0"></script>
 </body>
 </html>

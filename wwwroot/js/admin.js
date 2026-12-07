@@ -229,6 +229,7 @@ function switchTab(tab) {
         'companies': 'Quản lý Doanh Nghiệp',
         'applications': 'Quản lý Đơn Ứng Tuyển',
         'reports': 'Kiểm duyệt & Báo cáo Vi phạm',
+        'payments': 'Duyệt Thanh Toán Gói Doanh Nghiệp',
         'users': 'Quản lý Tài Khoản Người Dùng',
         'categories': 'Ngành Nghề & Kỹ Năng'
     };
@@ -240,6 +241,7 @@ function switchTab(tab) {
     if (tab === 'companies') loadAdminCompanies();
     if (tab === 'applications') loadAdminApplications();
     if (tab === 'reports') loadAdminReports();
+    if (tab === 'payments') loadAdminTransactions();
     if (tab === 'users') loadAdminUsers();
     if (tab === 'categories') loadAdminCategoriesAndSkills();
 }
@@ -288,6 +290,18 @@ async function loadDashboardStats() {
         }
         if (document.getElementById('statPendingReports')) {
             document.getElementById('statPendingReports').textContent = stats.pendingReportsCount || 0;
+        }
+        const pendingBadge = document.getElementById('sidebarPendingJobsBadge');
+        if (pendingBadge) {
+            const pCount = stats.pendingJobsCount || 0;
+            pendingBadge.textContent = pCount;
+            pendingBadge.style.display = pCount > 0 ? 'inline-block' : 'none';
+        }
+        const pendingPayBadge = document.getElementById('sidebarPendingPaymentsBadge');
+        if (pendingPayBadge) {
+            const payCount = stats.pendingTransactionsCount || 0;
+            pendingPayBadge.textContent = payCount;
+            pendingPayBadge.style.display = payCount > 0 ? 'inline-block' : 'none';
         }
 
         // Render Growth & Revenue Chart
@@ -376,8 +390,14 @@ async function loadAdminJobs() {
     if (tbody) tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:30px;"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải dữ liệu từ database...</td></tr>';
 
     try {
-        const jobs = await adminFetch('/api/Jobs/details');
+        const jobs = await adminFetch('/api/Admin/jobs');
         adminState.jobs = jobs || [];
+        const pendingBadge = document.getElementById('sidebarPendingJobsBadge');
+        if (pendingBadge) {
+            const pCount = (adminState.jobs || []).filter(j => (j.approvalStatus || 'Approved') === 'Pending').length;
+            pendingBadge.textContent = pCount;
+            pendingBadge.style.display = pCount > 0 ? 'inline-block' : 'none';
+        }
         filterAdminJobs();
     } catch (err) {
         if (tbody) tbody.innerHTML = `<tr><td colspan="7" style="color:#ef4444; text-align:center;">Lỗi: ${err.message}</td></tr>`;
@@ -395,8 +415,10 @@ function filterAdminJobs() {
             (j.location || '').toLowerCase().includes(q);
 
         if (!matchesQuery) return false;
-        if (statusFilter === 'active') return j.isActive;
-        if (statusFilter === 'hidden') return !j.isActive;
+        if (statusFilter === 'pending') return (j.approvalStatus || 'Approved') === 'Pending';
+        if (statusFilter === 'rejected') return (j.approvalStatus || 'Approved') === 'Rejected';
+        if (statusFilter === 'active') return j.isActive && (j.approvalStatus || 'Approved') === 'Approved';
+        if (statusFilter === 'hidden') return !j.isActive && (j.approvalStatus || 'Approved') === 'Approved';
         if (statusFilter === 'flagged') return detectPolicyFlags(j).length > 0;
         return true;
     });
@@ -423,6 +445,16 @@ function renderAdminJobsTable(jobs) {
             ? `<span class="badge" style="background:#fee2e2; color:#991b1b; font-size:0.72rem; margin-top:4px; display:inline-block;"><i class="fa-solid fa-triangle-exclamation"></i> Cảnh báo: ${escapeHtml(flags.join(', '))}</span>`
             : '';
 
+        const approval = j.approvalStatus || 'Approved';
+        let approvalBadge = '';
+        if (approval === 'Pending') {
+            approvalBadge = `<span class="badge" style="background:#fef3c7; color:#b45309; font-weight:700; display:inline-block; margin-bottom:4px;">⏳ Chờ Admin duyệt</span>`;
+        } else if (approval === 'Rejected') {
+            approvalBadge = `<span class="badge" style="background:#fee2e2; color:#b91c1c; font-weight:700; display:inline-block; margin-bottom:4px;">❌ Đã từ chối</span>`;
+        } else {
+            approvalBadge = `<button class="badge ${j.isActive ? 'badge-active' : 'badge-inactive'}" style="border:none; cursor:pointer;" onclick="toggleJobActive(${j.id})" title="Nhấn để Ẩn / Hiện tin tuyển dụng">${j.isActive ? '● Đã duyệt • Hiển thị' : '○ Đã duyệt • Đã ẩn'}</button>`;
+        }
+
         return `
             <tr>
                 <td><strong>#${j.id}</strong></td>
@@ -434,15 +466,13 @@ function renderAdminJobsTable(jobs) {
                 <td>${escapeHtml(j.location || 'Toàn quốc')}</td>
                 <td style="color:#059669; font-weight:700;">${salaryText}</td>
                 <td>${deadline}</td>
+                <td>${approvalBadge}</td>
                 <td>
-                    <button class="badge ${j.isActive ? 'badge-active' : 'badge-inactive'}" style="border:none; cursor:pointer;" onclick="toggleJobActive(${j.id})" title="Nhấn để Ẩn / Hiện tin tuyển dụng">
-                        ${j.isActive ? '● Đang hiển thị' : '○ Đã ẩn'}
-                    </button>
-                </td>
-                <td>
-                    <div style="display:flex; gap:6px;">
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
                         <button class="btn-action" title="Kiểm tra nội dung tin" onclick="inspectJobModeration(${j.id})" style="background:#eef2ff; color:#4f46e5;"><i class="fa-solid fa-eye"></i></button>
-                        <button class="btn-action" title="${j.isActive ? 'Ẩn tin vi phạm' : 'Hiện lại tin'}" onclick="toggleJobActive(${j.id})" style="background:#fef3c7; color:#b45309;"><i class="fa-solid ${j.isActive ? 'fa-eye-slash' : 'fa-check'}"></i></button>
+                        ${approval !== 'Approved' ? `<button class="btn-action" title="Phê duyệt cho hiển thị" onclick="approveAdminJob(${j.id})" style="background:#dcfce7; color:#15803d;"><i class="fa-solid fa-check"></i></button>` : ''}
+                        ${approval === 'Pending' ? `<button class="btn-action" title="Từ chối duyệt" onclick="rejectAdminJob(${j.id})" style="background:#fee2e2; color:#b91c1c;"><i class="fa-solid fa-xmark"></i></button>` : ''}
+                        ${approval === 'Approved' ? `<button class="btn-action" title="${j.isActive ? 'Ẩn tin vi phạm' : 'Hiện lại tin'}" onclick="toggleJobActive(${j.id})" style="background:#fef3c7; color:#b45309;"><i class="fa-solid ${j.isActive ? 'fa-eye-slash' : 'fa-check'}"></i></button>` : ''}
                         <button class="btn-action delete" title="Gỡ bỏ tin vĩnh viễn" onclick="deleteJob(${j.id})"><i class="fa-solid fa-trash"></i></button>
                     </div>
                 </td>
@@ -489,17 +519,159 @@ function inspectJobModeration(jobId) {
         </div>
     `;
 
+    const approval = job.approvalStatus || 'Approved';
     footer.innerHTML = `
         <button type="button" class="btn-action" style="width:auto; padding:8px 16px;" onclick="closeAdminModal('jobInspectModal')">Đóng</button>
-        <button type="button" onclick="toggleJobActive(${job.id}); closeAdminModal('jobInspectModal');" style="background:#f59e0b; color:#fff; border:none; padding:8px 16px; border-radius:6px; font-weight:600; cursor:pointer;">
-            <i class="fa-solid ${job.isActive ? 'fa-eye-slash' : 'fa-check'}"></i> ${job.isActive ? 'Ẩn tin tuyển dụng' : 'Hiển thị lại tin'}
-        </button>
+        ${approval !== 'Approved' ? `
+            <button type="button" onclick="approveAdminJob(${job.id}); closeAdminModal('jobInspectModal');" style="background:#10b981; color:#fff; border:none; padding:8px 16px; border-radius:6px; font-weight:700; cursor:pointer;">
+                <i class="fa-solid fa-check-double"></i> Duyệt bài &amp; Hiển thị
+            </button>
+        ` : `
+            <button type="button" onclick="toggleJobActive(${job.id}); closeAdminModal('jobInspectModal');" style="background:#f59e0b; color:#fff; border:none; padding:8px 16px; border-radius:6px; font-weight:600; cursor:pointer;">
+                <i class="fa-solid ${job.isActive ? 'fa-eye-slash' : 'fa-check'}"></i> ${job.isActive ? 'Ẩn tin tuyển dụng' : 'Hiển thị lại tin'}
+            </button>
+        `}
+        ${approval === 'Pending' ? `
+            <button type="button" onclick="rejectAdminJob(${job.id}); closeAdminModal('jobInspectModal');" style="background:#f97316; color:#fff; border:none; padding:8px 16px; border-radius:6px; font-weight:700; cursor:pointer;">
+                <i class="fa-solid fa-ban"></i> Từ chối duyệt
+            </button>
+        ` : ''}
         <button type="button" onclick="deleteJob(${job.id}); closeAdminModal('jobInspectModal');" style="background:#ef4444; color:#fff; border:none; padding:8px 16px; border-radius:6px; font-weight:600; cursor:pointer;">
             <i class="fa-solid fa-trash"></i> Gỡ bỏ vĩnh viễn
         </button>
     `;
 
     openAdminModal('jobInspectModal');
+}
+
+async function approveAdminJob(jobId) {
+    try {
+        const res = await adminFetch(`/api/Admin/jobs/${jobId}/approve`, {
+            method: 'PATCH',
+            body: JSON.stringify({ note: 'Đã được Admin kiểm duyệt và phê duyệt hiển thị' })
+        });
+        adminToast(res.message || 'Đã phê duyệt tin tuyển dụng!');
+        loadAdminJobs();
+        loadDashboardStats();
+    } catch (err) {
+        adminToast('Lỗi duyệt bài: ' + err.message, 'error');
+    }
+}
+
+async function rejectAdminJob(jobId) {
+    const reason = prompt('Nhập lý do từ chối duyệt tin tuyển dụng (nếu có):', 'Nội dung chưa đáp ứng tiêu chuẩn kiểm duyệt.') || 'Nội dung chưa đáp ứng tiêu chuẩn kiểm duyệt.';
+    try {
+        const res = await adminFetch(`/api/Admin/jobs/${jobId}/reject`, {
+            method: 'PATCH',
+            body: JSON.stringify({ note: reason })
+        });
+        adminToast(res.message || 'Đã từ chối tin tuyển dụng.', 'info');
+        loadAdminJobs();
+        loadDashboardStats();
+    } catch (err) {
+        adminToast('Lỗi từ chối: ' + err.message, 'error');
+    }
+}
+
+// ==========================================================================
+// 2b. Enterprise Package Payments Approval
+// ==========================================================================
+async function loadAdminTransactions() {
+    const tbody = document.getElementById('adminPaymentsTableBody');
+    if (tbody) tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:30px;"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải danh sách giao dịch thanh toán...</td></tr>';
+
+    try {
+        const list = await adminFetch('/api/Admin/transactions');
+        adminState.transactions = list || [];
+        const pendingPayBadge = document.getElementById('sidebarPendingPaymentsBadge');
+        if (pendingPayBadge) {
+            const payCount = (adminState.transactions || []).filter(t => t.status === 'Pending').length;
+            pendingPayBadge.textContent = payCount;
+            pendingPayBadge.style.display = payCount > 0 ? 'inline-block' : 'none';
+        }
+        filterAdminTransactions();
+    } catch (err) {
+        if (tbody) tbody.innerHTML = `<tr><td colspan="8" style="color:#ef4444; text-align:center;">Lỗi: ${escapeHtml(err.message)}</td></tr>`;
+    }
+}
+
+function filterAdminTransactions() {
+    const st = document.getElementById('adminPaymentStatusFilter')?.value || 'all';
+    const list = (adminState.transactions || []).filter(t => st === 'all' || t.status === st);
+    const tbody = document.getElementById('adminPaymentsTableBody');
+    if (!tbody) return;
+
+    if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:30px; color:#64748b;">Không có giao dịch nào phù hợp bộ lọc.</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = list.map(t => {
+        const dt = t.paidAt || t.createdAt;
+        const dateStr = dt ? new Date(dt).toLocaleString('vi-VN') : '';
+        const amtStr = `${Number(t.amount || 0).toLocaleString('vi-VN')} VNĐ`;
+        let badgeHtml = '';
+        if (t.status === 'Pending') {
+            badgeHtml = `<span class="badge" style="background:#fef3c7; color:#b45309; font-weight:700;">⏳ Chờ Admin duyệt</span>`;
+        } else if (t.status === 'Completed') {
+            badgeHtml = `<span class="badge badge-active">✅ Đã duyệt &amp; Kích hoạt</span>`;
+        } else {
+            badgeHtml = `<span class="badge" style="background:#fee2e2; color:#b91c1c; font-weight:700;">❌ Đã từ chối</span>`;
+        }
+
+        return `
+            <tr>
+                <td><strong>${escapeHtml(t.transactionCode)}</strong></td>
+                <td><div style="font-weight:700; color:#1e1b4b;">${escapeHtml(t.companyName || ('Company #' + t.companyId))}</div></td>
+                <td>
+                    <div style="font-weight:600;">${escapeHtml(t.planName || t.planCode)}</div>
+                    ${t.note ? `<div style="font-size:0.75rem; color:#64748b;">${escapeHtml(t.note)}</div>` : ''}
+                </td>
+                <td style="font-weight:800; color:#059669;">${amtStr}</td>
+                <td><span class="badge" style="background:#eef2ff; color:#4338ca;">${escapeHtml(t.paymentMethod)}</span></td>
+                <td style="font-size:0.8rem; color:#64748b;">${dateStr}</td>
+                <td>${badgeHtml}</td>
+                <td>
+                    <div style="display:flex; gap:6px;">
+                        ${t.status === 'Pending' ? `
+                            <button class="btn-action" title="Duyệt thanh toán &amp; Kích hoạt gói" onclick="approveAdminTransaction(${t.id})" style="background:#dcfce7; color:#15803d;"><i class="fa-solid fa-check"></i></button>
+                            <button class="btn-action" title="Từ chối giao dịch" onclick="rejectAdminTransaction(${t.id})" style="background:#fee2e2; color:#b91c1c;"><i class="fa-solid fa-xmark"></i></button>
+                        ` : `<span style="font-size:0.78rem; color:#94a3b8;">Đã xử lý</span>`}
+                    </div>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+async function approveAdminTransaction(id) {
+    if (!confirm('Xác nhận doanh nghiệp đã thanh toán và kích hoạt gói dịch vụ ngay?')) return;
+    try {
+        const res = await adminFetch(`/api/Admin/transactions/${id}/approve`, {
+            method: 'PATCH',
+            body: JSON.stringify({ note: 'Admin đã xác nhận thanh toán & kích hoạt gói' })
+        });
+        adminToast(res.message || 'Đã duyệt thanh toán và kích hoạt gói thành công!');
+        loadAdminTransactions();
+        loadDashboardStats();
+    } catch (err) {
+        adminToast('Lỗi duyệt thanh toán: ' + err.message, 'error');
+    }
+}
+
+async function rejectAdminTransaction(id) {
+    const reason = prompt('Nhập lý do từ chối giao dịch:', 'Chưa nhận được khoản thanh toán từ doanh nghiệp.') || 'Chưa nhận được khoản thanh toán.';
+    try {
+        const res = await adminFetch(`/api/Admin/transactions/${id}/reject`, {
+            method: 'PATCH',
+            body: JSON.stringify({ note: reason })
+        });
+        adminToast(res.message || 'Đã từ chối giao dịch.', 'info');
+        loadAdminTransactions();
+        loadDashboardStats();
+    } catch (err) {
+        adminToast('Lỗi từ chối: ' + err.message, 'error');
+    }
 }
 
 async function toggleJobActive(jobId) {
