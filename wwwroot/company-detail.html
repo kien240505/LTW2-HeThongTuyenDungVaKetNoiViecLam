@@ -11,7 +11,7 @@
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <!-- Custom CSS -->
-    <link rel="stylesheet" href="css/style.css?v=3.2">
+    <link rel="stylesheet" href="css/style.css?v=8.0">
     <style>
         .company-hero {
             background: linear-gradient(135deg, #1e1b4b 0%, #312e81 60%, #4338ca 100%);
@@ -327,8 +327,8 @@
             <!-- Nav Links -->
             <ul class="nav-menu">
                 <li><a href="index.html" class="nav-link"><i class="fa-solid fa-briefcase"></i> Việc làm</a></li>
-                <li><a href="index.html#cvBuilderSection" class="nav-link"><i class="fa-solid fa-file-lines"></i> Tạo CV Online</a></li>
-                <li><a href="index.html#companiesSection" class="nav-link active"><i class="fa-solid fa-building"></i> Top Công ty</a></li>
+                <li><a href="index.html#cvBuilderSection" class="nav-link"><i class="fa-solid fa-file-lines"></i> Tạo CV</a></li>
+                <li><a href="index.html#companiesSection" class="nav-link active"><i class="fa-solid fa-building"></i> Công ty</a></li>
             </ul>
 
             <!-- Auth & Actions -->
@@ -532,7 +532,12 @@
                     </div>
 
                     <div style="margin-top:14px; border-radius:10px; overflow:hidden; border:1px solid #e2e8f0;">
-                        <iframe id="companyMapFrame" width="100%" height="180" style="border:0; display:block;" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=Vietnam&t=&z=5&ie=UTF8&iwloc=&output=embed"></iframe>
+                        <iframe id="companyMapFrame" width="100%" height="210" style="border:0; display:block;" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=Vietnam&t=&z=5&ie=UTF8&iwloc=&output=embed"></iframe>
+                    </div>
+                    <div style="margin-top:10px;">
+                        <a id="companyMapExternalLink" href="https://www.google.com/maps" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="width:100%; justify-content:center; text-decoration:none; border-color:#ef4444; color:#dc2626; font-weight:700;">
+                            <i class="fa-solid fa-location-dot"></i> Mở vị trí ghim trên Google Maps
+                        </a>
                     </div>
                 </div>
 
@@ -797,11 +802,17 @@
             }
 
             // Sidebar details
-            document.getElementById('sidebarAddress').textContent = c.address || c.location || 'Hà Nội / TP.HCM';
+            const officialAddr = c.address || c.location || 'Hà Nội / TP.HCM';
+            document.getElementById('sidebarAddress').textContent = officialAddr;
+            const mapQueryStr = c.address ? c.address : `${c.name}, ${c.location || 'Vietnam'}`;
+            const mapQuery = encodeURIComponent(mapQueryStr);
             const mapFrame = document.getElementById('companyMapFrame');
             if (mapFrame) {
-                const mapQuery = encodeURIComponent(c.address || c.location || 'Vietnam');
-                mapFrame.src = `https://maps.google.com/maps?q=${mapQuery}&t=&z=13&ie=UTF8&iwloc=&output=embed`;
+                mapFrame.src = `https://maps.google.com/maps?q=${mapQuery}&t=&z=16&ie=UTF8&iwloc=&output=embed`;
+            }
+            const mapExt = document.getElementById('companyMapExternalLink');
+            if (mapExt) {
+                mapExt.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${c.name}, ${officialAddr}`)}`;
             }
             document.getElementById('sidebarEmail').textContent = c.email || 'careers@' + (c.website ? c.website.replace(/^https?:\/\//, '').split('/')[0] : 'careervibe.vn');
             document.getElementById('sidebarPhone').textContent = c.phone || '024 7300 8888';

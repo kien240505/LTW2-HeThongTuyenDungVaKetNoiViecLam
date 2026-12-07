@@ -153,12 +153,161 @@ document.addEventListener('DOMContentLoaded', () => {
     updateFavoritesUI();
     loadPublicStats();
     loadCategories();
+    loadFeaturedAds();
     loadJobs();
     loadCompanies();
     initEventListeners();
     populateCVForm();
     renderCVPreview();
 });
+
+function focusJobSearch() {
+    const hero = document.getElementById('heroSection');
+    if (hero) hero.scrollIntoView({ behavior: 'smooth' });
+    setTimeout(() => {
+        const kw = document.getElementById('searchKeyword');
+        if (kw) kw.focus();
+    }, 350);
+}
+
+async function loadFeaturedAds() {
+    const grid = document.getElementById('featuredAdsGrid');
+    if (!grid) return;
+
+    try {
+        const jobs = await apiFetch('/api/Jobs/featured');
+        renderFeaturedAds(jobs || []);
+    } catch (err) {
+        console.error('Failed to load featured ad jobs', err);
+        grid.innerHTML = '<div style="color:#64748b; font-size:0.88rem; padding:12px;">Đang cập nhật tin nổi bật...</div>';
+    }
+}
+
+let featuredBannerIndex = 0;
+let featuredBannerTotal = 0;
+let featuredBannerTimer = null;
+
+function renderFeaturedAds(jobs) {
+    const track = document.getElementById('featuredAdsGrid');
+    const dotsEl = document.getElementById('featuredBannerDots');
+    if (!track) return;
+
+    const list = (jobs || []).slice(0, 10);
+    featuredBannerTotal = list.length;
+    featuredBannerIndex = 0;
+
+    if (list.length === 0) {
+        track.innerHTML = '<div style="color:#64748b; font-size:0.88rem; padding:24px;">Chưa có tin nổi bật nào.</div>';
+        if (dotsEl) dotsEl.innerHTML = '';
+        return;
+    }
+
+    const gradients = [
+        'linear-gradient(135deg, #312e81 0%, #4f46e5 55%, #06b6d4 100%)',
+        'linear-gradient(135deg, #1e1b4b 0%, #7c3aed 60%, #ec4899 100%)',
+        'linear-gradient(135deg, #064e3b 0%, #059669 55%, #0ea5e9 100%)',
+        'linear-gradient(135deg, #0f172a 0%, #1d4ed8 60%, #38bdf8 100%)',
+        'linear-gradient(135deg, #4c1d95 0%, #6d28d9 55%, #f59e0b 100%)'
+    ];
+
+    track.innerHTML = list.map((job, idx) => {
+        const salaryBadge = formatSalary(job);
+        const logoHtml = formatCompanyLogo(job.companyLogoUrl, job.companyName, 'fa-building');
+        const bg = gradients[idx % gradients.length];
+        const skillsHtml = (job.skills && job.skills.length > 0)
+            ? job.skills.slice(0, 4).map(s => `<span style="background:rgba(255,255,255,0.16); color:#fff; padding:3px 10px; border-radius:999px; font-size:0.75rem; font-weight:600;">${escapeHtml(s)}</span>`).join('')
+            : '';
+
+        return `
+            <div class="featured-banner-slide" style="background:${bg};">
+                <div style="display:flex; align-items:center; gap:20px; flex:1; min-width:260px; z-index:1;">
+                    <div class="company-logo" style="width:74px; height:74px; min-width:74px; border-radius:16px; background:#fff; padding:6px; box-shadow:0 8px 20px rgba(0,0,0,0.2);">
+                        ${logoHtml}
+                    </div>
+                    <div style="min-width:0; flex:1;">
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+                            <span style="background:linear-gradient(135deg, #f59e0b, #ea580c); color:#fff; font-size:0.7rem; font-weight:800; padding:3px 9px; border-radius:999px; letter-spacing:0.4px;">
+                                <i class="fa-solid fa-fire"></i> TOP #${idx + 1} • QUẢNG CÁO
+                            </span>
+                            <span style="font-size:0.86rem; font-weight:700; color:#e0e7ff;">${escapeHtml(job.companyName || 'Doanh nghiệp hàng đầu')}</span>
+                        </div>
+                        <a onclick="openJobDetail(${job.id})" style="display:block; font-size:1.35rem; font-weight:800; color:#ffffff; margin-bottom:10px; cursor:pointer; line-height:1.3; text-shadow:0 2px 6px rgba(0,0,0,0.18);">
+                            ${escapeHtml(job.title)}
+                        </a>
+                        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+                            <span style="background:#dcfce7; color:#166534; font-weight:800; font-size:0.82rem; padding:4px 12px; border-radius:999px;"><i class="fa-solid fa-coins"></i> ${salaryBadge}</span>
+                            <span style="background:rgba(255,255,255,0.18); color:#fff; font-weight:600; font-size:0.8rem; padding:4px 10px; border-radius:999px;"><i class="fa-solid fa-location-dot"></i> ${escapeHtml(job.location || 'Toàn quốc')}</span>
+                            <span style="background:rgba(255,255,255,0.18); color:#fff; font-weight:600; font-size:0.8rem; padding:4px 10px; border-radius:999px;">${escapeHtml(job.jobType || 'Toàn thời gian')}</span>
+                            ${skillsHtml}
+                        </div>
+                    </div>
+                </div>
+                <div style="display:flex; flex-direction:column; gap:10px; flex-shrink:0; z-index:1; min-width:165px;">
+                    <button type="button" onclick="openApplyModal(${job.id}, '${escapeHtml(job.title)}')" style="background:#ffffff; color:#312e81; border:none; padding:11px 20px; border-radius:10px; font-weight:800; font-size:0.9rem; cursor:pointer; box-shadow:0 6px 16px rgba(0,0,0,0.18);">
+                        <i class="fa-solid fa-paper-plane"></i> Ứng tuyển ngay
+                    </button>
+                    <button type="button" onclick="openJobDetail(${job.id})" style="background:rgba(255,255,255,0.16); color:#fff; border:1px solid rgba(255,255,255,0.35); padding:9px 18px; border-radius:10px; font-weight:700; font-size:0.84rem; cursor:pointer;">
+                        Xem chi tiết <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    if (dotsEl) {
+        dotsEl.innerHTML = list.map((_, idx) =>
+            `<button type="button" class="featured-banner-dot ${idx === 0 ? 'active' : ''}" onclick="goToFeaturedBanner(${idx})" title="Banner #${idx + 1}"></button>`
+        ).join('');
+    }
+
+    updateFeaturedBannerUI();
+    startFeaturedBannerAutoPlay();
+}
+
+function updateFeaturedBannerUI() {
+    const track = document.getElementById('featuredAdsGrid');
+    const counter = document.getElementById('featuredBannerCounter');
+    if (track) {
+        track.style.transform = `translateX(-${featuredBannerIndex * 100}%)`;
+    }
+    if (counter && featuredBannerTotal > 0) {
+        counter.textContent = `${featuredBannerIndex + 1} / ${featuredBannerTotal}`;
+    }
+    document.querySelectorAll('.featured-banner-dot').forEach((dot, idx) => {
+        dot.classList.toggle('active', idx === featuredBannerIndex);
+    });
+}
+
+function goToFeaturedBanner(idx) {
+    if (featuredBannerTotal <= 0) return;
+    featuredBannerIndex = ((idx % featuredBannerTotal) + featuredBannerTotal) % featuredBannerTotal;
+    updateFeaturedBannerUI();
+}
+
+function scrollFeaturedAds(dir) {
+    if (featuredBannerTotal <= 0) return;
+    featuredBannerIndex = (featuredBannerIndex + dir + featuredBannerTotal) % featuredBannerTotal;
+    updateFeaturedBannerUI();
+}
+
+function startFeaturedBannerAutoPlay() {
+    if (featuredBannerTimer) clearInterval(featuredBannerTimer);
+    if (featuredBannerTotal <= 1) return;
+    featuredBannerTimer = setInterval(() => {
+        scrollFeaturedAds(1);
+    }, 4000);
+}
+
+function pauseFeaturedBanner() {
+    if (featuredBannerTimer) {
+        clearInterval(featuredBannerTimer);
+        featuredBannerTimer = null;
+    }
+}
+
+function resumeFeaturedBanner() {
+    startFeaturedBannerAutoPlay();
+}
 
 // Load Live Real Database Stats
 async function loadPublicStats() {
@@ -456,6 +605,7 @@ function renderCompaniesList(companies) {
     grid.innerHTML = companies.map(c => {
         const logoHtml = formatCompanyLogo(c.logoUrl, c.name, 'fa-building-user');
         const jobCount = c.jobs ? c.jobs.length : 0;
+        const officialAddr = c.address || c.location || 'Hà Nội / TP.HCM';
 
         return `
             <div class="company-card" style="cursor:pointer;" onclick="window.location.href='company-detail.html?id=${c.id}'">
@@ -464,21 +614,70 @@ function renderCompaniesList(companies) {
                 </div>
                 <h3 style="transition:color 0.2s;">${escapeHtml(c.name)}</h3>
                 <p>${escapeHtml(c.description || 'Đối tác công nghệ hàng đầu trên CareerVibe')}</p>
-                <div style="margin-bottom: 16px;">
+                <div style="margin-bottom: 8px; display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap;">
                     <span class="company-meta-badge"><i class="fa-solid fa-briefcase"></i> ${jobCount} việc làm</span>
-                    <span style="font-size:0.8rem; color:var(--text-muted); margin-left: 8px;"><i class="fa-solid fa-location-dot"></i> ${escapeHtml(c.location || 'Hà Nội / TP.HCM')}</span>
+                    <span style="font-size:0.8rem; color:var(--text-muted);"><i class="fa-solid fa-city"></i> ${escapeHtml(c.location || 'Việt Nam')}</span>
                 </div>
-                <div style="display:flex; gap:8px;">
-                    <a href="company-detail.html?id=${c.id}" class="btn btn-primary btn-sm" style="flex:1; text-decoration:none;" onclick="event.stopPropagation()">
-                        <i class="fa-solid fa-building"></i> Trang công ty
+                <div style="font-size:0.78rem; color:#475569; margin-bottom:14px; line-height:1.4; min-height:34px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;" title="${escapeHtml(officialAddr)}">
+                    <i class="fa-solid fa-location-dot" style="color:#ef4444;"></i> ${escapeHtml(officialAddr)}
+                </div>
+                <div style="display:flex; gap:6px;">
+                    <a href="company-detail.html?id=${c.id}" class="btn btn-primary btn-sm" style="flex:1; text-decoration:none; font-size:0.78rem;" onclick="event.stopPropagation()">
+                        <i class="fa-solid fa-building"></i> Chi tiết
                     </a>
-                    <button class="btn btn-outline btn-sm" onclick="event.stopPropagation(); filterByCompany('${escapeHtml(c.name)}')">
-                        Lọc việc làm
+                    <button type="button" class="btn btn-outline btn-sm" style="font-size:0.78rem; border-color:#ef4444; color:#dc2626;" onclick="event.stopPropagation(); openCompanyMapPinModal(${c.id})" title="Xem vị trí ghim trên bản đồ">
+                        <i class="fa-solid fa-map-pin"></i> Bản đồ
+                    </button>
+                    <button type="button" class="btn btn-outline btn-sm" style="font-size:0.78rem;" onclick="event.stopPropagation(); filterByCompany('${escapeHtml(c.name)}')">
+                        Việc làm
                     </button>
                 </div>
             </div>
         `;
     }).join('');
+}
+
+function openCompanyMapPinModal(companyId) {
+    const c = (state.companies || []).find(x => x.id === companyId);
+    if (!c) return;
+
+    let modal = document.getElementById('companyMapPinModal');
+    if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'companyMapPinModal';
+        modal.className = 'modal-overlay';
+        modal.innerHTML = `
+            <div class="modal-card" style="max-width: 640px;">
+                <div class="modal-header">
+                    <h3 class="modal-title" id="mapPinModalTitle"><i class="fa-solid fa-map-location-dot" style="color:#ef4444;"></i> Vị trí trụ sở chính thức</h3>
+                    <button class="modal-close-btn" onclick="closeModal('companyMapPinModal')"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div class="modal-body" style="padding: 18px;">
+                    <div id="mapPinModalAddress" style="background:#fef2f2; border:1px solid #fecaca; color:#991b1b; padding:10px 14px; border-radius:10px; font-size:0.88rem; font-weight:600; margin-bottom:14px;"></div>
+                    <div style="border-radius:12px; overflow:hidden; border:1px solid #e2e8f0; margin-bottom:14px;">
+                        <iframe id="mapPinModalFrame" width="100%" height="320" style="border:0; display:block;" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src=""></iframe>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+                        <a id="mapPinModalDetailLink" href="#" class="btn btn-outline btn-sm" style="text-decoration:none;"><i class="fa-solid fa-building"></i> Xem trang công ty</a>
+                        <a id="mapPinModalExtLink" href="#" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="background:#ef4444; text-decoration:none;"><i class="fa-solid fa-diamond-turn-right"></i> Mở Google Maps chỉ đường</a>
+                    </div>
+                </div>
+            </div>
+        `;
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeModal('companyMapPinModal');
+        });
+        document.body.appendChild(modal);
+    }
+
+    const officialAddr = c.address || c.location || 'Việt Nam';
+    document.getElementById('mapPinModalTitle').innerHTML = `<i class="fa-solid fa-map-location-dot" style="color:#ef4444;"></i> ${escapeHtml(c.name)}`;
+    document.getElementById('mapPinModalAddress').innerHTML = `<i class="fa-solid fa-location-dot"></i> Địa chỉ chính thức: ${escapeHtml(officialAddr)}`;
+    document.getElementById('mapPinModalFrame').src = `https://maps.google.com/maps?q=${encodeURIComponent(officialAddr)}&t=&z=16&ie=UTF8&iwloc=&output=embed`;
+    document.getElementById('mapPinModalDetailLink').href = `company-detail.html?id=${c.id}`;
+    document.getElementById('mapPinModalExtLink').href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${c.name}, ${officialAddr}`)}`;
+
+    openModal('companyMapPinModal');
 }
 
 // ==========================================================================
@@ -1517,16 +1716,29 @@ async function openMyApplicationsModal() {
                         <th style="padding: 10px;">Vị trí ứng tuyển</th>
                         <th style="padding: 10px;">Ngày nộp</th>
                         <th style="padding: 10px;">Trạng thái</th>
+                        <th style="padding: 10px;">Trao đổi / Lịch PV</th>
                     </tr>
                 </thead>
                 <tbody>
                     ${apps.map(a => {
                         const st = statusMap[a.statusName] || { label: a.statusName, cls: 'badge-type' };
+                        const canChat = a.statusName === 'Interview' || a.statusName === 'Offered' || a.statusName === 'Reviewed';
+                        const interviewInfo = a.interviewDate ? `<div style="font-size:0.75rem; color:#7c3aed; margin-top:4px; font-weight:600;"><i class="fa-regular fa-calendar-check"></i> ${new Date(a.interviewDate).toLocaleString('vi-VN')}</div>` : '';
                         return `
                             <tr style="border-bottom: 1px solid var(--border-subtle);">
-                                <td style="padding: 12px 10px; font-weight:600;">${escapeHtml(a.jobTitle)}</td>
+                                <td style="padding: 12px 10px; font-weight:600;">
+                                    ${escapeHtml(a.jobTitle)}
+                                    ${interviewInfo}
+                                </td>
                                 <td style="padding: 12px 10px; color:var(--text-muted);">${new Date(a.appliedAt).toLocaleDateString('vi-VN')}</td>
                                 <td style="padding: 12px 10px;"><span class="${st.cls}">${st.label}</span></td>
+                                <td style="padding: 12px 10px;">
+                                    ${canChat ? `
+                                        <button type="button" class="btn btn-primary btn-sm" style="padding:5px 10px; font-size:0.78rem; background:#7c3aed;" onclick="openCandidateInterviewChat(${a.id}, '${escapeHtml(a.jobTitle)}')">
+                                            <i class="fa-solid fa-comments"></i> Nhắn tin chốt lịch
+                                        </button>
+                                    ` : '<span style="font-size:0.78rem; color:#94a3b8;">Chờ phản hồi</span>'}
+                                </td>
                             </tr>
                         `;
                     }).join('')}
@@ -1538,56 +1750,153 @@ async function openMyApplicationsModal() {
     }
 }
 
-// Recruiter Post Job Modal
-function openPostJobModal() {
-    if (!state.currentUser) {
-        openAuthModal('login');
-        return;
-    }
-    openModal('postJobModal');
+function ensureCandidateChatModal() {
+    if (document.getElementById('candidateInterviewChatModal')) return;
+    const div = document.createElement('div');
+    div.id = 'candidateInterviewChatModal';
+    div.className = 'modal-overlay';
+    div.innerHTML = `
+        <div class="modal-card" style="max-width: 560px;">
+            <div class="modal-header">
+                <h3 class="modal-title" id="candChatModalTitle"><i class="fa-solid fa-comments" style="color:#7c3aed;"></i> Trao đổi lịch phỏng vấn</h3>
+                <button class="modal-close-btn" onclick="closeModal('candidateInterviewChatModal')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body" style="padding: 18px;">
+                <div id="candChatMessagesList" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px; height:260px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; margin-bottom:12px;">
+                    <div style="text-align:center; color:#64748b; font-size:0.84rem;"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải tin nhắn...</div>
+                </div>
+                <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+                    <button type="button" onclick="fillCandidateChatMsg('Em xin xác nhận tham gia phỏng vấn đúng lịch hẹn ạ!')" style="background:#f5f3ff; color:#6d28d9; border:1px solid #ddd6fe; border-radius:999px; padding:4px 10px; font-size:0.75rem; font-weight:600; cursor:pointer;">+ Xác nhận tham gia</button>
+                    <button type="button" onclick="toggleCandidateRescheduleBox()" style="background:#fef3c7; color:#b45309; border:1px solid #fde68a; border-radius:999px; padding:4px 10px; font-size:0.75rem; font-weight:700; cursor:pointer;"><i class="fa-regular fa-calendar-xmark"></i> Em bận, xin dời lịch</button>
+                    <button type="button" onclick="fillCandidateChatMsg('Em cảm ơn anh/chị. Cho em hỏi mình phỏng vấn online hay trực tiếp tại văn phòng ạ?')" style="background:#f5f3ff; color:#6d28d9; border:1px solid #ddd6fe; border-radius:999px; padding:4px 10px; font-size:0.75rem; font-weight:600; cursor:pointer;">+ Hỏi hình thức PV</button>
+                </div>
+                <div id="candRescheduleBox" style="display:none; background:#fffbeb; border:1px solid #fde68a; border-radius:10px; padding:12px; margin-bottom:10px;">
+                    <div style="font-size:0.8rem; font-weight:700; color:#92400e; margin-bottom:8px;"><i class="fa-regular fa-clock"></i> Đề xuất khung giờ phỏng vấn mới phù hợp với bạn:</div>
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-bottom:8px;">
+                        <input type="datetime-local" id="candRescheduleDate" style="padding:7px 10px; border:1px solid #fcd34d; border-radius:6px; font-size:0.82rem; background:#fff;">
+                        <input type="text" id="candRescheduleReason" placeholder="Lý do (VD: Em có lịch thi/bận họp...)" style="padding:7px 10px; border:1px solid #fcd34d; border-radius:6px; font-size:0.82rem; background:#fff;">
+                    </div>
+                    <div style="display:flex; justify-content:flex-end; gap:6px;">
+                        <button type="button" onclick="toggleCandidateRescheduleBox()" style="padding:5px 10px; border:1px solid #cbd5e1; background:#fff; border-radius:6px; font-size:0.76rem; cursor:pointer;">Đóng</button>
+                        <button type="button" onclick="sendCandidateRescheduleProposal()" style="padding:5px 12px; border:none; background:#d97706; color:#fff; border-radius:6px; font-size:0.76rem; font-weight:700; cursor:pointer;"><i class="fa-solid fa-paper-plane"></i> Gửi đề xuất dời lịch</button>
+                    </div>
+                </div>
+                <div style="display:flex; gap:8px;">
+                    <input type="hidden" id="candChatAppId">
+                    <input type="text" id="candChatInput" placeholder="Nhập tin nhắn gửi Nhà tuyển dụng..." onkeydown="if(event.key==='Enter'){event.preventDefault(); sendCandidateChatMessage();}" style="flex:1; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.88rem;">
+                    <button type="button" class="btn btn-primary btn-sm" onclick="sendCandidateChatMessage()" style="background:#7c3aed; padding:0 16px;">
+                        <i class="fa-solid fa-paper-plane"></i> Gửi
+                    </button>
+                </div>
+            </div>
+        </div>
+    `;
+    document.body.appendChild(div);
 }
 
-async function handlePostJobSubmit(e) {
-    e.preventDefault();
-    const title = document.getElementById('postJobTitle').value.trim();
-    const companyName = document.getElementById('postCompanyName').value.trim();
-    const location = document.getElementById('postJobLocation').value.trim();
-    const salaryMin = parseFloat(document.getElementById('postSalaryMin').value) || 0;
-    const salaryMax = parseFloat(document.getElementById('postSalaryMax').value) || 0;
-    const jobType = document.getElementById('postJobType').value;
-    const expLevel = document.getElementById('postExpLevel').value;
-    const desc = document.getElementById('postJobDesc').value.trim();
-    const req = document.getElementById('postJobReq').value.trim();
-    const benefits = document.getElementById('postJobBenefits').value.trim();
+function fillCandidateChatMsg(text) {
+    const inp = document.getElementById('candChatInput');
+    if (inp) {
+        inp.value = text;
+        inp.focus();
+    }
+}
 
+function toggleCandidateRescheduleBox() {
+    const box = document.getElementById('candRescheduleBox');
+    if (!box) return;
+    const isHidden = box.style.display === 'none';
+    box.style.display = isHidden ? 'block' : 'none';
+    if (isHidden) {
+        const dt = new Date(Date.now() + 48 * 3600 * 1000);
+        dt.setHours(14, 0, 0, 0);
+        const localIso = new Date(dt.getTime() - dt.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+        const dateInp = document.getElementById('candRescheduleDate');
+        if (dateInp && !dateInp.value) dateInp.value = localIso;
+    }
+}
+
+async function sendCandidateRescheduleProposal() {
+    const appId = document.getElementById('candChatAppId')?.value;
+    const dateVal = document.getElementById('candRescheduleDate')?.value;
+    const reason = document.getElementById('candRescheduleReason')?.value.trim() || 'Em có việc bận đột xuất vào khung giờ cũ';
+    if (!appId || !dateVal) {
+        showToast('Vui lòng chọn ngày giờ mới bạn có thể tham gia phỏng vấn!', 'error');
+        return;
+    }
+    const prettyDate = new Date(dateVal).toLocaleString('vi-VN');
+    const content = `📅 ĐỀ XUẤT DỜI LỊCH PHỎNG VẤN\n• Lý do: ${reason}\n• Thời gian em có thể tham gia: ${prettyDate}\nMong anh/chị xem xét sắp xếp lại giúp em ạ!`;
     try {
-        const payload = {
-            title,
-            companyName,
-            location,
-            salary: salaryMax,
-            salaryMin,
-            salaryMax,
-            jobType,
-            experienceLevel: expLevel,
-            description: desc,
-            requirements: req,
-            benefits: benefits,
-            deadline: new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString(),
-            isActive: true
-        };
-
-        await apiFetch('/api/Jobs', {
+        await apiFetch(`/api/Applications/${appId}/messages`, {
             method: 'POST',
-            body: JSON.stringify(payload)
+            body: JSON.stringify({ content })
         });
-
-        closeModal('postJobModal');
-        showToast("Đăng tin tuyển dụng thành công!", 'success');
-        loadJobs();
-        loadPublicStats();
+        document.getElementById('candRescheduleBox').style.display = 'none';
+        document.getElementById('candRescheduleReason').value = '';
+        await loadCandidateChatMessages(appId);
+        showToast('Đã gửi đề xuất dời lịch phỏng vấn tới Nhà tuyển dụng!', 'success');
     } catch (err) {
-        showToast("Lỗi đăng tin: " + err.message, 'error');
+        showToast('Lỗi gửi đề xuất: ' + err.message, 'error');
+    }
+}
+
+async function openCandidateInterviewChat(appId, jobTitle) {
+    ensureCandidateChatModal();
+    document.getElementById('candChatAppId').value = appId;
+    document.getElementById('candChatModalTitle').innerHTML = `<i class="fa-solid fa-comments" style="color:#7c3aed;"></i> Chốt lịch PV: ${escapeHtml(jobTitle || '')}`;
+    openModal('candidateInterviewChatModal');
+    await loadCandidateChatMessages(appId);
+}
+
+async function loadCandidateChatMessages(appId) {
+    const box = document.getElementById('candChatMessagesList');
+    if (!box) return;
+    try {
+        const msgs = await apiFetch(`/api/Applications/${appId}/messages`);
+        if (!msgs || msgs.length === 0) {
+            box.innerHTML = '<div style="text-align:center; color:#94a3b8; font-size:0.84rem; padding:24px;">Chưa có tin nhắn nào. Hãy nhắn tin cho Nhà tuyển dụng để xác nhận lịch phỏng vấn!</div>';
+            return;
+        }
+        box.innerHTML = msgs.map(m => {
+            const isCand = (m.senderRole || '').toLowerCase() === 'candidate';
+            const dt = m.sentAt ? new Date(m.sentAt).toLocaleString('vi-VN') : '';
+            return `
+                <div style="display:flex; flex-direction:column; align-items:${isCand ? 'flex-end' : 'flex-start'};">
+                    <div style="max-width:82%; padding:9px 13px; border-radius:12px; font-size:0.85rem; line-height:1.45; background:${isCand ? '#7c3aed' : '#ffffff'}; color:${isCand ? '#fff' : '#0f172a'}; border:${isCand ? 'none' : '1px solid #e2e8f0'};">
+                        <div style="font-size:0.7rem; font-weight:700; opacity:0.85; margin-bottom:2px;">${escapeHtml(m.senderName || (isCand ? 'Bạn' : 'Nhà tuyển dụng'))}</div>
+                        <div>${escapeHtml(m.content)}</div>
+                    </div>
+                    <div style="font-size:0.68rem; color:#94a3b8; margin-top:2px;">${dt}</div>
+                </div>
+            `;
+        }).join('');
+        box.scrollTop = box.scrollHeight;
+    } catch (err) {
+        box.innerHTML = `<div style="color:#ef4444; font-size:0.84rem;">Lỗi tải tin nhắn: ${escapeHtml(err.message)}</div>`;
+    }
+}
+
+async function sendCandidateChatMessage() {
+    const appId = document.getElementById('candChatAppId')?.value;
+    const inp = document.getElementById('candChatInput');
+    if (!appId || !inp) return;
+    const content = inp.value.trim();
+    if (!content) return;
+
+    inp.disabled = true;
+    try {
+        await apiFetch(`/api/Applications/${appId}/messages`, {
+            method: 'POST',
+            body: JSON.stringify({ content })
+        });
+        inp.value = '';
+        await loadCandidateChatMessages(appId);
+        showToast('Đã gửi tin nhắn tới Nhà tuyển dụng!', 'success');
+    } catch (err) {
+        showToast('Lỗi gửi tin nhắn: ' + err.message, 'error');
+    } finally {
+        inp.disabled = false;
+        inp.focus();
     }
 }
 
@@ -2092,6 +2401,7 @@ async function loadCandidateNotifications() {
         });
     });
 
+    state.notificationsList = items;
     state.currentNotifIds = items.map(i => i.id);
 
     if (items.length === 0) {
@@ -2110,7 +2420,7 @@ async function loadCandidateNotifications() {
         badge.style.display = 'none';
     }
 
-    listEl.innerHTML = items.map(n => {
+    listEl.innerHTML = items.map((n, idx) => {
         const iconMap = {
             interview: '<i class="fa-solid fa-calendar-check" style="color:#7c3aed;"></i>',
             reviewed: '<i class="fa-solid fa-eye" style="color:#0284c7;"></i>',
@@ -2119,16 +2429,80 @@ async function loadCandidateNotifications() {
             alert: '<i class="fa-solid fa-bell" style="color:#f59e0b;"></i>'
         };
         const icon = iconMap[n.type] || '<i class="fa-solid fa-circle-info"></i>';
+        const isUnread = !readIds.includes(n.id);
+        const timeText = n.time ? new Date(n.time).toLocaleString('vi-VN') : '';
         return `
-            <div style="padding:10px; border-bottom:1px solid #f1f5f9; display:flex; gap:10px; align-items:flex-start;">
-                <div style="margin-top:2px;">${icon}</div>
-                <div style="flex:1;">
-                    <div style="font-weight:700; font-size:0.82rem; color:#0f172a;">${escapeHtml(n.title)}</div>
-                    <div style="font-size:0.78rem; color:#475569; margin-top:2px;">${escapeHtml(n.message)}</div>
+            <div class="notif-item-row ${isUnread ? 'unread' : ''}" onclick="openNotificationDetail(${idx})">
+                <div style="margin-top:2px; font-size:1rem;">${icon}</div>
+                <div style="flex:1; min-width:0;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                        <span style="font-weight:700; font-size:0.82rem; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(n.title)}</span>
+                        ${isUnread ? '<span style="width:7px; height:7px; border-radius:50%; background:#4f46e5; flex-shrink:0;"></span>' : ''}
+                    </div>
+                    <div style="font-size:0.78rem; color:#475569; margin-top:2px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">${escapeHtml(n.message)}</div>
+                    ${timeText ? `<div style="font-size:0.7rem; color:#94a3b8; margin-top:4px;"><i class="fa-regular fa-clock"></i> ${timeText} • Nhấn để xem chi tiết</div>` : ''}
                 </div>
             </div>
         `;
     }).join('');
+}
+
+function openNotificationDetail(idx) {
+    const items = state.notificationsList || [];
+    const n = items[idx];
+    if (!n) return;
+
+    // Close dropdown
+    const dd = document.getElementById('navNotifDropdown');
+    if (dd) dd.classList.remove('show');
+
+    // Mark this notification as read
+    const readKey = getUserScopedKey('careervibe_read_notifs');
+    const readIds = JSON.parse(localStorage.getItem(readKey) || '[]');
+    if (!readIds.includes(n.id)) {
+        readIds.push(n.id);
+        localStorage.setItem(readKey, JSON.stringify(readIds));
+        loadCandidateNotifications();
+    }
+
+    const typeLabels = {
+        interview: { label: 'Lịch phỏng vấn', bg: '#f5f3ff', color: '#7c3aed', icon: 'fa-calendar-check' },
+        reviewed: { label: 'Cập nhật hồ sơ', bg: '#e0f2fe', color: '#0284c7', icon: 'fa-eye' },
+        offered: { label: 'Trúng tuyển', bg: '#dcfce7', color: '#15803d', icon: 'fa-trophy' },
+        message: { label: 'Tin nhắn từ Nhà tuyển dụng', bg: '#eef2ff', color: '#4f46e5', icon: 'fa-comment-dots' },
+        alert: { label: 'Thông báo việc làm', bg: '#fef3c7', color: '#b45309', icon: 'fa-bell' }
+    };
+    const meta = typeLabels[n.type] || { label: 'Thông báo hệ thống', bg: '#f1f5f9', color: '#334155', icon: 'fa-circle-info' };
+    const timeText = n.time ? new Date(n.time).toLocaleString('vi-VN') : 'Vừa xong';
+
+    const body = document.getElementById('notifDetailModalBody');
+    const footer = document.getElementById('notifDetailModalFooter');
+    if (body) {
+        body.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                <span style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; font-size:0.78rem; font-weight:700; background:${meta.bg}; color:${meta.color};">
+                    <i class="fa-solid ${meta.icon}"></i> ${meta.label}
+                </span>
+                <span style="font-size:0.78rem; color:#64748b;"><i class="fa-regular fa-clock"></i> ${timeText}</span>
+            </div>
+            <h4 style="margin:0 0 10px 0; font-size:1.08rem; font-weight:800; color:#0f172a;">${escapeHtml(n.title)}</h4>
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:14px; font-size:0.92rem; color:#334155; line-height:1.6; white-space:pre-line;">${escapeHtml(n.message)}</div>
+        `;
+    }
+    if (footer) {
+        let actionBtn = '';
+        if (n.type === 'alert') {
+            actionBtn = `<button type="button" class="btn btn-primary btn-sm" onclick="closeModal('notificationDetailModal'); scrollToSection('jobsSection');"><i class="fa-solid fa-magnifying-glass"></i> Xem việc làm phù hợp</button>`;
+        } else {
+            actionBtn = `<button type="button" class="btn btn-primary btn-sm" onclick="closeModal('notificationDetailModal'); openMyApplicationsModal();"><i class="fa-solid fa-paper-plane"></i> Xem việc làm đã nộp</button>`;
+        }
+        footer.innerHTML = `
+            <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('notificationDetailModal')">Đóng</button>
+            ${actionBtn}
+        `;
+    }
+
+    openModal('notificationDetailModal');
 }
 
 function toggleNotificationsDropdown(e) {

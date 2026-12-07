@@ -90,10 +90,11 @@ button, input, select, textarea {
     position: sticky;
     top: 0;
     z-index: 100;
-    background: rgba(255, 255, 255, 0.88);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border-bottom: 1px solid var(--border-light);
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(226, 232, 240, 0.9);
+    box-shadow: 0 4px 20px -4px rgba(15, 23, 42, 0.05);
     transition: var(--transition);
 }
 
@@ -101,29 +102,33 @@ button, input, select, textarea {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    height: 72px;
+    gap: 16px;
+    height: 70px;
+    max-width: 1260px;
 }
 
 .brand-logo {
     display: flex;
     align-items: center;
-    gap: 10px;
-    font-size: 1.45rem;
+    gap: 9px;
+    font-size: 1.38rem;
     font-weight: 800;
     letter-spacing: -0.5px;
     color: var(--text-primary);
+    flex-shrink: 0;
+    white-space: nowrap;
 }
 
 .brand-icon {
-    width: 38px;
-    height: 38px;
+    width: 36px;
+    height: 36px;
     background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
-    border-radius: var(--radius-md);
+    border-radius: 10px;
     display: flex;
     align-items: center;
     justify-content: center;
     color: #fff;
-    font-size: 1.1rem;
+    font-size: 1rem;
     box-shadow: 0 4px 12px rgba(79, 70, 229, 0.35);
 }
 
@@ -134,48 +139,81 @@ button, input, select, textarea {
 }
 
 .brand-badge {
-    font-size: 0.65rem;
-    font-weight: 700;
+    font-size: 0.62rem;
+    font-weight: 800;
     text-transform: uppercase;
     background: var(--primary-light);
     color: var(--primary);
-    padding: 2px 8px;
+    padding: 2px 7px;
     border-radius: var(--radius-full);
+    letter-spacing: 0.4px;
 }
 
 .nav-menu {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 4px;
     list-style: none;
+    background: #f8fafc;
+    padding: 4px;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    flex-shrink: 0;
 }
 
 .nav-link {
     display: flex;
     align-items: center;
     gap: 6px;
-    padding: 8px 14px;
-    border-radius: var(--radius-sm);
-    font-size: 0.92rem;
+    padding: 7px 13px;
+    border-radius: 9px;
+    font-size: 0.87rem;
     font-weight: 600;
     color: var(--text-secondary);
     transition: var(--transition);
     cursor: pointer;
+    white-space: nowrap;
 }
 
 .nav-link:hover, .nav-link.active {
     color: var(--primary);
-    background: var(--primary-light);
+    background: #ffffff;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
 }
 
 .nav-link i {
-    font-size: 0.95rem;
+    font-size: 0.9rem;
 }
 
 .nav-actions {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+.notif-item-row {
+    padding: 11px 12px;
+    border-bottom: 1px solid #f1f5f9;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    cursor: pointer;
+    border-radius: 8px;
+    transition: background 0.15s ease;
+}
+
+.notif-item-row:hover {
+    background: #f8fafc;
+}
+
+.notif-item-row.unread {
+    background: #eef2ff;
+}
+
+.notif-item-row.unread:hover {
+    background: #e0e7ff;
 }
 
 /* Buttons */
@@ -1413,6 +1451,107 @@ textarea.form-control {
     padding-top: 24px;
     text-align: center;
     font-size: 0.82rem;
+}
+
+/* ==========================================================================
+   10 Featured / Sponsored Ad Jobs Showcase
+   ========================================================================== */
+.featured-ads-section {
+    background: linear-gradient(135deg, #f5f3ff 0%, #eef2ff 50%, #ecfeff 100%);
+    border: 1.5px solid rgba(79, 70, 229, 0.18);
+    border-radius: var(--radius-xl);
+    padding: 24px;
+    box-shadow: 0 10px 28px -8px rgba(79, 70, 229, 0.14);
+}
+
+.featured-ads-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.ad-sponsor-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 999px;
+    letter-spacing: 0.4px;
+    box-shadow: 0 3px 10px rgba(245, 158, 11, 0.35);
+}
+
+.featured-banner-viewport {
+    width: 100%;
+    overflow: hidden;
+    border-radius: 18px;
+    position: relative;
+}
+
+.featured-banner-track {
+    display: flex;
+    width: 100%;
+    transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+}
+
+.featured-banner-slide {
+    min-width: 100%;
+    width: 100%;
+    flex-shrink: 0;
+    border-radius: 18px;
+    padding: 28px 32px;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 14px 32px -10px rgba(15, 23, 42, 0.25);
+}
+
+.featured-banner-slide::after {
+    content: "";
+    position: absolute;
+    right: -60px;
+    top: -60px;
+    width: 240px;
+    height: 240px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.08);
+    pointer-events: none;
+}
+
+.featured-banner-dots {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.featured-banner-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 999px;
+    border: none;
+    background: #cbd5e1;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    padding: 0;
+}
+
+.featured-banner-dot.active {
+    width: 28px;
+    background: var(--primary);
 }
 
 /* Animations */
