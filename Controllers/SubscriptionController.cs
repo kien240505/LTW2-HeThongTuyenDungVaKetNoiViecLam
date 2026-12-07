@@ -133,6 +133,10 @@ public class SubscriptionController : ControllerBase
 
         var plan = await _db.SubscriptionPlans.FirstOrDefaultAsync(p => p.Code == request.PlanCode);
         if (plan is null) throw new NotFoundException("Không tìm thấy gói dịch vụ.");
+        if (plan.PriceMonthly > 0)
+        {
+            throw new BadRequestException("Gói trả phí yêu cầu thanh toán và chờ Admin duyệt trước khi kích hoạt.");
+        }
 
         sub.PlanCode = plan.Code;
         sub.CvCreditsRemaining = plan.MonthlyCvCredits;
@@ -277,6 +281,90 @@ public class SubscriptionController : ControllerBase
         await _db.SaveChangesAsync();
         return Ok(new { message = $"Đã xử lý hàng loạt {apps.Count} hồ sơ ứng viên thành công!" });
     }
+
+    // =========================================================================
+    // THANH TOÁN GÓI DỊCH VỤ DOANH NGHIỆP & LỊCH SỬ GIAO DỊCH
+    // =========================================================================
+    [Authorize]
+    [HttpGet("transactions")]
+    public async Task<IActionResult> GetMyTransactions()
+    {
+        var (company, _) = await ResolveMySubscriptionAsync();
+        if (company is null) return Ok(new List<PaymentTransaction>());
+
+        var list = await _db.PaymentTransactions.AsNoTracking()
+            .Where(t => t.CompanyId == company.Id)
+            .OrderByDescending(t => t.CreatedAt)
+            .ToListAsync();
+        return Ok(list);
+    }
+
+    [Authorize]
+    [HttpPost("checkout")]
+    public async Task<IActionResult> Checkout([FromBody] CheckoutPaymentDto request)
+    {
+        var (company, sub) = await ResolveMySubscriptionAsync();
+        if (company is null || sub is null)
+        {
+            throw new BadRequestException("Vui lòng thiết lập Hồ sơ Doanh nghiệp trước khi thanh toán.");
+        }
+
+        var method = string.IsNullOrWhiteSpace(request.PaymentMethod) ? "VietQR" : request.PaymentMethod.Trim();
+        var txCode = $"CVB{DateTime.UtcNow:yyyyMMddHHmmss}{new Random().Next(100, 999)}";
+        decimal amount = 0m;
+        string itemCode = request.PlanCode ?? "Pro";
+        string itemName = "";
+
+        if (string.Equals(request.OrderType, "Credits", StringComparison.OrdinalIgnoreCase))
+        {
+            var credits = Math.Max(5, request.Credits > 0 ? request.Credits : 20);
+            amount = credits * 50000m; // 50.000đ / 1 credit
+            itemCode = $"CREDITS_{credits}";
+            itemName = $"Gói nạp thêm +{credits} Credit mở khóa CV";
+        }
+        else
+        {
+            var plan = await _db.SubscriptionPlans.FirstOrDefaultAsync(p => p.Code == itemCode);
+            if (plan is null) throw new NotFoundException("Không tìm thấy gói dịch vụ.");
+
+            amount = plan.PriceMonthly;
+            itemName = $"Nâng cấp {plan.Name} (1 tháng)";
+        }
+
+        var tx = new PaymentTransaction
+        {
+            CompanyId = company.Id,
+            CompanyName = company.Name,
+            TransactionCode = txCode,
+            PlanCode = itemCode,
+            PlanName = itemName,
+            Amount = amount,
+            PaymentMethod = method,
+            Status = "Pending",
+            Note = string.IsNullOrWhiteSpace(request.Note) ? $"Thanh toán trực tuyến qua {method} - Chờ Admin duyệt" : request.Note.Trim(),
+            CreatedAt = DateTime.UtcNow,
+            PaidAt = null
+        };
+
+        _db.PaymentTransactions.Add(tx);
+        await _db.SaveChangesAsync();
+
+        return Ok(new
+        {
+            message = $"Đã gửi thanh toán {amount:N0} VNĐ (Mã {txCode}). Đơn hàng đang chờ Admin duyệt để kích hoạt: {itemName}!",
+            transaction = tx,
+            subscription = sub
+        });
+    }
+}
+
+public class CheckoutPaymentDto
+{
+    public string OrderType { get; set; } = "Plan"; // Plan | Credits
+    public string PlanCode { get; set; } = "Pro";
+    public int Credits { get; set; } = 20;
+    public string PaymentMethod { get; set; } = "VietQR"; // VietQR | MoMo | VNPay
+    public string? Note { get; set; }
 }
 
 public class UpgradePlanDto { public string PlanCode { get; set; } = "Pro"; }

@@ -25,7 +25,8 @@ public class AdminController : ControllerBase
     public async Task<IActionResult> GetStats()
     {
         var totalJobs = await _db.Jobs.CountAsync();
-        var activeJobs = await _db.Jobs.CountAsync(j => j.IsActive);
+        var activeJobs = await _db.Jobs.CountAsync(j => j.IsActive && j.ApprovalStatus == "Approved");
+        var pendingJobsCount = await _db.Jobs.CountAsync(j => j.ApprovalStatus == "Pending");
         var hiddenJobs = totalJobs - activeJobs;
         var totalCompanies = await _db.Companies.CountAsync();
         var verifiedCompanies = await _db.Companies.CountAsync(c => c.IsVerified);
@@ -39,6 +40,7 @@ public class AdminController : ControllerBase
         var staffCount = await _db.Users.CountAsync(u => u.Role == "Admin" || u.Role == "Moderator" || u.Role == "Accountant");
         var totalApplications = await _db.Applications.CountAsync();
         var pendingReportsCount = await _db.ViolationReports.CountAsync(r => r.Status == "Pending");
+        var pendingTransactionsCount = await _db.PaymentTransactions.CountAsync(t => t.Status == "Pending");
 
         var statusSubmitted = await _db.Applications.CountAsync(a => a.Status == ApplicationStatus.Submitted || a.Status == ApplicationStatus.Pending);
         var statusReviewed = await _db.Applications.CountAsync(a => a.Status == ApplicationStatus.Reviewed);
@@ -46,8 +48,11 @@ public class AdminController : ControllerBase
         var statusOffered = await _db.Applications.CountAsync(a => a.Status == ApplicationStatus.Offered);
         var statusRejected = await _db.Applications.CountAsync(a => a.Status == ApplicationStatus.Rejected);
 
-        // Doanh thu nền tảng ước tính từ gói đăng tin nổi bật & gói xác thực / mở khóa CV
-        decimal platformRevenue = (verifiedCompanies * 2500000m) + (activeJobs * 500000m) + (statusOffered * 1000000m);
+        // Doanh thu nền tảng thực tế từ giao dịch gói doanh nghiệp + ước tính gói kích hoạt
+        var paidRevenue = await _db.PaymentTransactions
+            .Where(t => t.Status == "Completed")
+            .SumAsync(t => (decimal?)t.Amount) ?? 0m;
+        decimal platformRevenue = paidRevenue + (verifiedCompanies * 2500000m) + (activeJobs * 500000m);
 
         var recentJobs = await _db.Jobs.AsNoTracking()
             .OrderByDescending(j => j.CreatedAt)
@@ -83,6 +88,7 @@ public class AdminController : ControllerBase
         {
             totalJobs,
             activeJobs,
+            pendingJobsCount,
             hiddenJobs,
             totalCompanies,
             verifiedCompanies,
@@ -96,6 +102,7 @@ public class AdminController : ControllerBase
             totalApplications,
             successfulConnections = statusOffered,
             pendingReportsCount,
+            pendingTransactionsCount,
             platformRevenue,
             monthlyGrowth,
             applicationsByStatus = new
@@ -309,6 +316,162 @@ public class AdminController : ControllerBase
         await _db.SaveChangesAsync();
         return NoContent();
     }
+
+    // =========================================================================
+    // KIỂM DUYỆT TIN TUYỂN DỤNG (Duyệt bài / Từ chối trước khi hiển thị)
+    // =========================================================================
+    [HttpGet("jobs")]
+    public async Task<IActionResult> GetAllJobsForAdmin()
+    {
+        var jobs = await _db.Jobs.AsNoTracking()
+            .Include(j => j.Company)
+            .Include(j => j.Category)
+            .OrderByDescending(j => j.ApprovalStatus == "Pending")
+            .ThenByDescending(j => j.Id)
+            .Select(j => new JobResponseDto
+            {
+                Id = j.Id,
+                Title = j.Title,
+                Description = j.Description,
+                Requirements = j.Requirements ?? "",
+                Benefits = j.Benefits ?? "",
+                Salary = j.Salary,
+                SalaryMin = j.SalaryMin,
+                SalaryMax = j.SalaryMax,
+                CompanyName = j.CompanyName,
+                CompanyLogoUrl = j.Company != null ? j.Company.LogoUrl : "",
+                Location = j.Location,
+                JobType = j.JobType,
+                ExperienceLevel = j.ExperienceLevel ?? "",
+                CompanyId = j.CompanyId,
+                CategoryId = j.CategoryId,
+                CategoryName = j.Category != null ? j.Category.Name : null,
+                Deadline = j.Deadline,
+                CreatedAt = j.CreatedAt,
+                IsActive = j.IsActive,
+                IsBoosted = j.IsBoosted,
+                IsUrgent = j.IsUrgent,
+                ViewCount = j.ViewCount,
+                ApprovalStatus = j.ApprovalStatus,
+                AdminReviewNote = j.AdminReviewNote
+            })
+            .ToListAsync();
+
+        return Ok(jobs);
+    }
+
+    [HttpPatch("jobs/{id:int}/approve")]
+    public async Task<IActionResult> ApproveJob(int id, [FromBody] JobReviewDto? request)
+    {
+        var job = await _db.Jobs.FindAsync(id);
+        if (job is null) throw new NotFoundException($"Không tìm thấy tin tuyển dụng Id = {id}.");
+
+        job.ApprovalStatus = "Approved";
+        job.IsActive = true;
+        job.AdminReviewNote = string.IsNullOrWhiteSpace(request?.Note) ? "Đã được Admin phê duyệt hiển thị" : request!.Note!.Trim();
+
+        await _db.SaveChangesAsync();
+        return Ok(new { message = $"Đã duyệt tin tuyển dụng #{id} thành công!", id = job.Id, approvalStatus = job.ApprovalStatus, isActive = job.IsActive });
+    }
+
+    [HttpPatch("jobs/{id:int}/reject")]
+    public async Task<IActionResult> RejectJob(int id, [FromBody] JobReviewDto? request)
+    {
+        var job = await _db.Jobs.FindAsync(id);
+        if (job is null) throw new NotFoundException($"Không tìm thấy tin tuyển dụng Id = {id}.");
+
+        job.ApprovalStatus = "Rejected";
+        job.IsActive = false;
+        job.AdminReviewNote = string.IsNullOrWhiteSpace(request?.Note) ? "Nội dung chưa đạt tiêu chuẩn kiểm duyệt." : request!.Note!.Trim();
+
+        await _db.SaveChangesAsync();
+        return Ok(new { message = $"Đã từ chối tin tuyển dụng #{id}.", id = job.Id, approvalStatus = job.ApprovalStatus, isActive = job.IsActive });
+    }
+
+    // =========================================================================
+    // QUẢN LÝ GIAO DỊCH THANH TOÁN GÓI DOANH NGHIỆP
+    // =========================================================================
+    [HttpGet("transactions")]
+    public async Task<IActionResult> GetAllTransactions()
+    {
+        var list = await _db.PaymentTransactions.AsNoTracking()
+            .OrderByDescending(t => t.Status == "Pending")
+            .ThenByDescending(t => t.CreatedAt)
+            .ToListAsync();
+        return Ok(list);
+    }
+
+    [HttpPatch("transactions/{id:int}/approve")]
+    public async Task<IActionResult> ApproveTransaction(int id, [FromBody] JobReviewDto? request)
+    {
+        var tx = await _db.PaymentTransactions.FindAsync(id);
+        if (tx is null) throw new NotFoundException($"Không tìm thấy giao dịch Id = {id}.");
+
+        if (tx.Status == "Completed")
+        {
+            return Ok(new { message = $"Giao dịch #{tx.TransactionCode} đã được duyệt trước đó.", transaction = tx });
+        }
+
+        var sub = await _db.CompanySubscriptions.FirstOrDefaultAsync(s => s.CompanyId == tx.CompanyId);
+        if (sub is null)
+        {
+            sub = new CompanySubscription
+            {
+                CompanyId = tx.CompanyId,
+                PlanCode = "Free",
+                CvCreditsRemaining = 5,
+                BoostsRemaining = 0,
+                AiQuotaRemaining = 5,
+                StartedAt = DateTime.UtcNow
+            };
+            _db.CompanySubscriptions.Add(sub);
+        }
+
+        if (tx.PlanCode.StartsWith("CREDITS_", StringComparison.OrdinalIgnoreCase))
+        {
+            var numStr = tx.PlanCode.Replace("CREDITS_", "", StringComparison.OrdinalIgnoreCase);
+            var credits = int.TryParse(numStr, out var c) && c > 0 ? c : 20;
+            sub.CvCreditsRemaining += credits;
+        }
+        else
+        {
+            var plan = await _db.SubscriptionPlans.FirstOrDefaultAsync(p => p.Code == tx.PlanCode);
+            if (plan != null)
+            {
+                sub.PlanCode = plan.Code;
+                sub.CvCreditsRemaining = plan.MonthlyCvCredits;
+                sub.BoostsRemaining = plan.MonthlyBoosts;
+                sub.AiQuotaRemaining = plan.MonthlyAiQuota;
+                sub.StartedAt = DateTime.UtcNow;
+                sub.ExpiresAt = DateTime.UtcNow.AddMonths(1);
+            }
+        }
+
+        tx.Status = "Completed";
+        tx.PaidAt = DateTime.UtcNow;
+        tx.Note = string.IsNullOrWhiteSpace(request?.Note) ? "Admin đã xác nhận thanh toán & kích hoạt gói" : request!.Note!.Trim();
+
+        await _db.SaveChangesAsync();
+        return Ok(new { message = $"Đã duyệt thanh toán #{tx.TransactionCode} và kích hoạt {tx.PlanName} cho {tx.CompanyName}!", transaction = tx });
+    }
+
+    [HttpPatch("transactions/{id:int}/reject")]
+    public async Task<IActionResult> RejectTransaction(int id, [FromBody] JobReviewDto? request)
+    {
+        var tx = await _db.PaymentTransactions.FindAsync(id);
+        if (tx is null) throw new NotFoundException($"Không tìm thấy giao dịch Id = {id}.");
+
+        tx.Status = "Rejected";
+        tx.Note = string.IsNullOrWhiteSpace(request?.Note) ? "Admin từ chối giao dịch (chưa nhận được thanh toán)." : request!.Note!.Trim();
+
+        await _db.SaveChangesAsync();
+        return Ok(new { message = $"Đã từ chối giao dịch #{tx.TransactionCode}.", transaction = tx });
+    }
+}
+
+public class JobReviewDto
+{
+    public string? Note { get; set; }
 }
 
 public class ViolationReportUpsertDto
