@@ -411,6 +411,15 @@ function renderRecruiterJobsTable(jobs) {
 
         const boostBadge = j.isBoosted ? '<span class="badge" style="background:#f5f3ff; color:#7c3aed; font-size:0.7rem; margin-left:6px;"><i class="fa-solid fa-rocket"></i> Boosted</span>' : '';
         const urgentBadge = j.isUrgent ? '<span class="badge" style="background:#ffe4e6; color:#e11d48; font-size:0.7rem; margin-left:4px;"><i class="fa-solid fa-fire"></i> Hot</span>' : '';
+        const approval = j.approvalStatus || 'Approved';
+        let statusColHtml = '';
+        if (approval === 'Pending') {
+            statusColHtml = `<span class="badge" style="background:#fef3c7; color:#b45309; font-weight:700;">⏳ Chờ Admin duyệt</span>`;
+        } else if (approval === 'Rejected') {
+            statusColHtml = `<span class="badge" style="background:#fee2e2; color:#b91c1c; font-weight:700;" title="${escapeHtml(j.adminReviewNote || '')}">❌ Bị từ chối</span>`;
+        } else {
+            statusColHtml = `<button onclick="toggleRecruiterJobActive(${j.id})" class="badge ${j.isActive ? 'badge-active' : 'badge-inactive'}" style="cursor:pointer; border:none;" title="Nhấn để Bật/Tắt tuyển">${j.isActive ? '<i class="fa-solid fa-check"></i> Đã duyệt • Đang tuyển' : '<i class="fa-solid fa-pause"></i> Đã duyệt • Tạm dừng'}</button>`;
+        }
 
         return `
             <tr>
@@ -418,15 +427,12 @@ function renderRecruiterJobsTable(jobs) {
                 <td>
                     <div style="font-weight:700; color:#0f172a;">${escapeHtml(j.title)} ${boostBadge} ${urgentBadge}</div>
                     <div style="font-size:0.75rem; color:#64748b;">${escapeHtml(j.companyName || 'Công ty của bạn')} • ${escapeHtml(j.categoryName || 'Chung')} • 👁️ ${j.viewCount || 120} lượt xem</div>
+                    ${approval === 'Rejected' && j.adminReviewNote ? `<div style="font-size:0.74rem; color:#dc2626; margin-top:2px;">Lý do: ${escapeHtml(j.adminReviewNote)}</div>` : ''}
                 </td>
                 <td style="font-weight:600; color:#059669;">${salaryText}</td>
                 <td>${escapeHtml(j.location || 'N/A')}</td>
                 <td>${deadlineText}</td>
-                <td>
-                    <button onclick="toggleRecruiterJobActive(${j.id})" class="badge ${j.isActive ? 'badge-active' : 'badge-inactive'}" style="cursor:pointer; border:none;" title="Nhấn để Bật/Tắt tuyển">
-                        ${j.isActive ? '<i class="fa-solid fa-check"></i> Đang tuyển' : '<i class="fa-solid fa-pause"></i> Tạm dừng'}
-                    </button>
-                </td>
+                <td>${statusColHtml}</td>
                 <td>
                     <div class="table-actions">
                         <button class="btn-action" title="Đẩy top tin (Pro Boost)" onclick="toggleJobBoost(${j.id})" style="background:${j.isBoosted ? '#ede9fe' : '#f8fafc'};">
@@ -585,6 +591,11 @@ function openRecruiterJobModal(id = null) {
     modal.classList.add('active');
 }
 
+function openRecruiterModal(id) {
+    const modal = document.getElementById(id);
+    if (modal) modal.classList.add('active');
+}
+
 function closeRecruiterModal(id) {
     const modal = document.getElementById(id);
     if (modal) modal.classList.remove('active');
@@ -635,7 +646,7 @@ async function handleRecruiterJobSubmit(e) {
                 method: 'POST',
                 body: JSON.stringify(payload)
             });
-            recruiterToast("Đăng tin tuyển dụng mới thành công!");
+            recruiterToast("Đăng tin thành công! Tin tuyển dụng đang chờ Quản trị viên (Admin) duyệt trước khi hiển thị.");
         } else {
             await recruiterFetch(`/api/Jobs/${id}`, {
                 method: 'PUT',
@@ -706,11 +717,16 @@ function renderRecruiterAppsTable(apps) {
                 </td>
                 <td>${renderStatusBadge(a.status, a.statusName)}</td>
                 <td>
-                    <div style="display:flex; gap:6px; align-items:center;">
-                        <button class="btn-recruiter-primary" style="padding:4px 8px; font-size:0.75rem;" onclick="viewAppDetail(${a.id})" title="Xem chi tiết & Duyệt">
+                    <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                        <button class="btn-recruiter-primary" style="padding:4px 8px; font-size:0.75rem;" onclick="viewAppDetail(${a.id})" title="Xem chi tiết &amp; Duyệt">
                             <i class="fa-solid fa-eye"></i> Chi tiết
                         </button>
-                        <select onchange="changeAppStatus(${a.id}, this.value)" style="padding:4px 6px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.75rem;">
+                        ${(a.status === 2 || a.statusName === 'Interview' || a.status === 'Interview') ? `
+                            <button type="button" onclick="viewAppDetail(${a.id}, true)" style="padding:4px 8px; font-size:0.75rem; background:#7c3aed; color:#fff; border:none; border-radius:6px; cursor:pointer; font-weight:700;" title="Nhắn tin chốt lịch phỏng vấn">
+                                <i class="fa-solid fa-comments"></i> Chốt lịch PV
+                            </button>
+                        ` : ''}
+                        <select onchange="changeAppStatus(${a.id}, this.value, this)" style="padding:4px 6px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.75rem;">
                             <option value="">Chuyển trạng thái</option>
                             <option value="1">Đã xem (Reviewed)</option>
                             <option value="2">Mời phỏng vấn (Interview)</option>
@@ -742,21 +758,146 @@ function filterRecruiterApps() {
     renderRecruiterAppsTable(filtered);
 }
 
-async function changeAppStatus(appId, statusCode) {
+let pendingInterviewSelectEl = null;
+
+async function changeAppStatus(appId, statusCode, selectEl = null) {
     if (!statusCode) return;
+    const code = parseInt(statusCode);
+
+    if (code === 2) {
+        pendingInterviewSelectEl = selectEl;
+        openInterviewInviteModal(appId);
+        return;
+    }
+
     try {
         await recruiterFetch(`/api/Applications/${appId}/status`, {
             method: 'PUT',
-            body: JSON.stringify({ status: parseInt(statusCode) })
+            body: JSON.stringify({ status: code })
         });
+        await loadRecruiterApplications();
         recruiterToast("Đã cập nhật trạng thái hồ sơ ứng viên thành công!");
-        loadRecruiterApplications();
     } catch (err) {
         recruiterToast("Cập nhật thất bại: " + err.message, 'error');
     }
 }
 
-function viewAppDetail(appId) {
+function ensureInterviewInviteModal() {
+    if (document.getElementById('interviewInviteModal')) return;
+    const div = document.createElement('div');
+    div.id = 'interviewInviteModal';
+    div.className = 'admin-modal-overlay';
+    div.innerHTML = `
+        <div class="admin-modal-card" style="max-width:520px;">
+            <div class="admin-modal-header">
+                <h3 style="font-size:1.1rem; font-weight:800;"><i class="fa-solid fa-calendar-check" style="color:#7c3aed;"></i> Gửi Lịch Phỏng Vấn cho Ứng Viên</h3>
+                <button type="button" class="btn-action" onclick="cancelInterviewInviteModal()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form onsubmit="submitInterviewInvite(event)" style="padding:20px;">
+                <input type="hidden" id="inviteAppId">
+                <div id="inviteCandidateBanner" style="background:#f5f3ff; border:1px solid #ddd6fe; border-radius:10px; padding:12px; margin-bottom:14px; font-size:0.86rem; color:#4c1d95;"></div>
+                <div style="margin-bottom:12px;">
+                    <label style="display:block; font-size:0.84rem; font-weight:700; color:#334155; margin-bottom:5px;">Ngày &amp; Giờ phỏng vấn <span style="color:#e11d48;">*</span></label>
+                    <input type="datetime-local" id="inviteDateInput" required style="width:100%; padding:9px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.88rem;">
+                </div>
+                <div style="margin-bottom:12px;">
+                    <label style="display:block; font-size:0.84rem; font-weight:700; color:#334155; margin-bottom:5px;">Hình thức / Địa điểm / Link phỏng vấn <span style="color:#e11d48;">*</span></label>
+                    <input type="text" id="inviteLocationInput" required placeholder="VD: Online qua Google Meet (meet.google.com/...) hoặc Văn phòng tầng 5" style="width:100%; padding:9px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.88rem;">
+                </div>
+                <div style="margin-bottom:16px;">
+                    <label style="display:block; font-size:0.84rem; font-weight:700; color:#334155; margin-bottom:5px;">Lời nhắn gửi kèm cho ứng viên</label>
+                    <textarea id="inviteMessageInput" rows="3" placeholder="VD: Chào bạn, mời bạn tham gia buổi phỏng vấn vị trí..." style="width:100%; padding:9px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.86rem;"></textarea>
+                </div>
+                <div style="display:flex; justify-content:flex-end; gap:10px;">
+                    <button type="button" onclick="cancelInterviewInviteModal()" style="padding:9px 16px; border:1px solid #cbd5e1; background:#fff; border-radius:8px; font-weight:600; cursor:pointer;">Hủy</button>
+                    <button type="submit" id="inviteSubmitBtn" class="btn-recruiter-primary" style="background:#7c3aed; padding:9px 18px;">
+                        <i class="fa-solid fa-paper-plane"></i> Gửi lịch &amp; Mời phỏng vấn
+                    </button>
+                </div>
+            </form>
+        </div>
+    `;
+    document.body.appendChild(div);
+}
+
+function openInterviewInviteModal(appId) {
+    ensureInterviewInviteModal();
+    const app = (recruiterState.applications || []).find(a => a.id === appId);
+    document.getElementById('inviteAppId').value = appId;
+
+    const banner = document.getElementById('inviteCandidateBanner');
+    if (banner) {
+        banner.innerHTML = app
+            ? `Ứng viên: <strong>${escapeHtml(app.candidateName || 'Ứng viên')}</strong> • Vị trí: <strong>${escapeHtml(app.jobTitle || '')}</strong>`
+            : `Đơn ứng tuyển #${appId}`;
+    }
+
+    // Default tomorrow at 09:30
+    const tomorrow = new Date(Date.now() + 24 * 3600 * 1000);
+    tomorrow.setHours(9, 30, 0, 0);
+    const localIso = new Date(tomorrow.getTime() - tomorrow.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    document.getElementById('inviteDateInput').value = localIso;
+    document.getElementById('inviteLocationInput').value = 'Online qua Google Meet';
+    document.getElementById('inviteMessageInput').value = `Chào ${app?.candidateName || 'bạn'}, hồ sơ của bạn đã vượt qua vòng sàng lọc! Công ty trân trọng mời bạn tham gia phỏng vấn vị trí ${app?.jobTitle || ''}. Bạn vui lòng xác nhận lịch hẹn nhé!`;
+
+    openRecruiterModal('interviewInviteModal');
+}
+
+function cancelInterviewInviteModal() {
+    if (pendingInterviewSelectEl) {
+        pendingInterviewSelectEl.value = '';
+        pendingInterviewSelectEl = null;
+    }
+    closeRecruiterModal('interviewInviteModal');
+}
+
+async function submitInterviewInvite(e) {
+    e.preventDefault();
+    const appId = parseInt(document.getElementById('inviteAppId').value);
+    const dateVal = document.getElementById('inviteDateInput').value;
+    const locationVal = document.getElementById('inviteLocationInput').value.trim();
+    const msgVal = document.getElementById('inviteMessageInput').value.trim();
+
+    if (!dateVal || !locationVal) {
+        recruiterToast('Vui lòng nhập đầy đủ Ngày giờ và Địa điểm/Link phỏng vấn!', 'error');
+        return;
+    }
+
+    const btn = document.getElementById('inviteSubmitBtn');
+    if (btn) btn.disabled = true;
+
+    try {
+        const isoDate = new Date(dateVal).toISOString();
+        const prettyDate = new Date(dateVal).toLocaleString('vi-VN');
+        const fullMessage = `📅 LỊCH MỜI PHỎNG VẤN\n• Thời gian: ${prettyDate}\n• Địa điểm/Hình thức: ${locationVal}${msgVal ? `\n• Lời nhắn: ${msgVal}` : ''}`;
+
+        await recruiterFetch(`/api/Applications/${appId}/status`, {
+            method: 'PUT',
+            body: JSON.stringify({
+                status: 2,
+                interviewDate: isoDate,
+                interviewLocation: locationVal,
+                notes: msgVal || `Đã hẹn phỏng vấn lúc ${prettyDate} tại ${locationVal}`
+            })
+        });
+
+        await recruiterFetch(`/api/Applications/${appId}/messages`, {
+            method: 'POST',
+            body: JSON.stringify({ content: fullMessage })
+        });
+
+        pendingInterviewSelectEl = null;
+        closeRecruiterModal('interviewInviteModal');
+        await loadRecruiterApplications();
+        recruiterToast('Đã gửi lịch phỏng vấn và tin nhắn mời phỏng vấn cho ứng viên!');
+    } catch (err) {
+        recruiterToast('Lỗi gửi lịch phỏng vấn: ' + err.message, 'error');
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+
+function viewAppDetail(appId, focusChat = false) {
     const app = recruiterState.applications.find(a => a.id === appId);
     if (!app) return;
 
@@ -833,6 +974,32 @@ function viewAppDetail(appId) {
             </div>
         </div>
 
+        <!-- Direct Interview Chat Box -->
+        <div id="recruiterInterviewChatSection" style="background:#f5f3ff; border:1.5px solid #c4b5fd; border-radius:12px; padding:16px; margin-bottom:16px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <h4 style="font-size:0.95rem; font-weight:800; color:#5b21b6; margin:0; display:flex; align-items:center; gap:6px;">
+                    <i class="fa-solid fa-comments"></i> Nhắn tin chốt lịch phỏng vấn với ${escapeHtml(app.candidateName || 'Ứng viên')}
+                </h4>
+                <button type="button" onclick="loadRecruiterAppMessages(${app.id})" style="background:#fff; border:1px solid #ddd6fe; color:#6d28d9; padding:4px 10px; border-radius:6px; font-size:0.75rem; font-weight:700; cursor:pointer;">
+                    <i class="fa-solid fa-rotate"></i> Tải lại
+                </button>
+            </div>
+            <div id="recruiterChatMessagesList" style="background:#fff; border:1px solid #e9d5ff; border-radius:8px; padding:12px; max-height:220px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; margin-bottom:10px;">
+                <div style="text-align:center; color:#64748b; font-size:0.82rem;"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải tin nhắn...</div>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+                <button type="button" onclick="fillRecruiterChatMsg('Chào bạn, mời bạn tham gia phỏng vấn vào 09:30 ngày mai qua Google Meet. Bạn xác nhận giúp mình nhé!')" style="background:#ede9fe; color:#5b21b6; border:none; border-radius:999px; padding:4px 10px; font-size:0.74rem; font-weight:600; cursor:pointer;">+ Mời PV Online 09:30</button>
+                <button type="button" onclick="fillRecruiterChatMsg('Ok bạn, bên mình đồng ý dời lịch phỏng vấn sang khung giờ bạn vừa đề xuất nhé!')" style="background:#dcfce7; color:#15803d; border:none; border-radius:999px; padding:4px 10px; font-size:0.74rem; font-weight:600; cursor:pointer;">+ Đồng ý dời lịch PV</button>
+                <button type="button" onclick="fillRecruiterChatMsg('Bạn vui lòng cho biết khung giờ thuận tiện trong tuần này để bên mình sắp xếp lịch phỏng vấn nhé.')" style="background:#ede9fe; color:#5b21b6; border:none; border-radius:999px; padding:4px 10px; font-size:0.74rem; font-weight:600; cursor:pointer;">+ Hỏi khung giờ phù hợp</button>
+            </div>
+            <div style="display:flex; gap:8px;">
+                <input type="text" id="recruiterChatInput" placeholder="Nhập tin nhắn hẹn lịch phỏng vấn..." onkeydown="if(event.key==='Enter'){event.preventDefault(); sendRecruiterAppMessage(${app.id});}" style="flex:1; padding:9px 12px; border:1px solid #c4b5fd; border-radius:8px; font-size:0.86rem;">
+                <button type="button" onclick="sendRecruiterAppMessage(${app.id})" class="btn-recruiter-primary" style="background:#7c3aed; padding:8px 16px;">
+                    <i class="fa-solid fa-paper-plane"></i> Gửi
+                </button>
+            </div>
+        </div>
+
         <!-- AI Recruitment Assistant: CV Summarizer + Semantic Match + Interview Questions -->
         <div style="background:linear-gradient(135deg, #faf5ff, #f5f3ff); border:1px solid #d8b4fe; border-radius:10px; padding:16px;">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
@@ -850,6 +1017,75 @@ function viewAppDetail(appId) {
     `;
 
     document.getElementById('recruiterAppModal').classList.add('active');
+    loadRecruiterAppMessages(app.id);
+    if (focusChat) {
+        setTimeout(() => {
+            const chatInput = document.getElementById('recruiterChatInput');
+            if (chatInput) {
+                chatInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                chatInput.focus();
+            }
+        }, 200);
+    }
+}
+
+function fillRecruiterChatMsg(text) {
+    const inp = document.getElementById('recruiterChatInput');
+    if (inp) {
+        inp.value = text;
+        inp.focus();
+    }
+}
+
+async function loadRecruiterAppMessages(appId) {
+    const box = document.getElementById('recruiterChatMessagesList');
+    if (!box) return;
+    try {
+        const msgs = await recruiterFetch(`/api/Applications/${appId}/messages`);
+        if (!msgs || msgs.length === 0) {
+            box.innerHTML = '<div style="text-align:center; color:#94a3b8; font-size:0.82rem; padding:14px;">Chưa có tin nhắn nào. Hãy gửi lời mời và chốt lịch phỏng vấn với ứng viên!</div>';
+            return;
+        }
+        box.innerHTML = msgs.map(m => {
+            const isRec = (m.senderRole || '').toLowerCase() === 'recruiter';
+            const dt = m.sentAt ? new Date(m.sentAt).toLocaleString('vi-VN') : '';
+            return `
+                <div style="display:flex; flex-direction:column; align-items:${isRec ? 'flex-end' : 'flex-start'};">
+                    <div style="max-width:82%; padding:8px 12px; border-radius:12px; font-size:0.84rem; line-height:1.45; background:${isRec ? '#4f46e5' : '#f1f5f9'}; color:${isRec ? '#fff' : '#0f172a'};">
+                        <div style="font-size:0.7rem; font-weight:700; opacity:0.85; margin-bottom:2px;">${escapeHtml(m.senderName || (isRec ? 'Nhà tuyển dụng' : 'Ứng viên'))}</div>
+                        <div>${escapeHtml(m.content)}</div>
+                    </div>
+                    <div style="font-size:0.68rem; color:#94a3b8; margin-top:2px;">${dt}</div>
+                </div>
+            `;
+        }).join('');
+        box.scrollTop = box.scrollHeight;
+    } catch (err) {
+        box.innerHTML = `<div style="color:#ef4444; font-size:0.82rem;">Lỗi tải tin nhắn: ${escapeHtml(err.message)}</div>`;
+    }
+}
+
+async function sendRecruiterAppMessage(appId) {
+    const inp = document.getElementById('recruiterChatInput');
+    if (!inp) return;
+    const content = inp.value.trim();
+    if (!content) return;
+
+    inp.disabled = true;
+    try {
+        await recruiterFetch(`/api/Applications/${appId}/messages`, {
+            method: 'POST',
+            body: JSON.stringify({ content })
+        });
+        inp.value = '';
+        await loadRecruiterAppMessages(appId);
+        recruiterToast('Đã gửi tin nhắn tới ứng viên!');
+    } catch (err) {
+        recruiterToast('Lỗi gửi tin nhắn: ' + err.message, 'error');
+    } finally {
+        inp.disabled = false;
+        inp.focus();
+    }
 }
 
 async function runAiCandidateAnalysis(appId) {
@@ -933,12 +1169,29 @@ async function saveAtsProgress(appId) {
     const interviewDate = interviewDateInput ? new Date(interviewDateInput).toISOString() : null;
     const notes = document.getElementById('modalAppNotes').value.trim();
 
+    if (status === 2 && !interviewDateInput) {
+        recruiterToast('Vui lòng chọn Ngày & giờ hẹn phỏng vấn trước khi chuyển sang trạng thái Mời phỏng vấn!', 'error');
+        document.getElementById('modalAppInterviewDate')?.focus();
+        return;
+    }
+
     try {
         await recruiterFetch(`/api/Applications/${appId}/status`, {
             method: 'PUT',
             body: JSON.stringify({ status, interviewDate, notes })
         });
-        recruiterToast("Đã lưu tiến trình ATS & cập nhật trạng thái ứng viên thành công!");
+
+        if (status === 2 && interviewDateInput) {
+            const prettyDate = new Date(interviewDateInput).toLocaleString('vi-VN');
+            const scheduleMsg = `📅 LỊCH MỜI PHỎNG VẤN\n• Thời gian: ${prettyDate}${notes ? `\n• Ghi chú: ${notes}` : ''}`;
+            await recruiterFetch(`/api/Applications/${appId}/messages`, {
+                method: 'POST',
+                body: JSON.stringify({ content: scheduleMsg })
+            });
+            await loadRecruiterAppMessages(appId);
+        }
+
+        recruiterToast(status === 2 ? "Đã gửi lịch phỏng vấn cho ứng viên thành công!" : "Đã lưu tiến trình ATS & cập nhật trạng thái ứng viên thành công!");
         closeRecruiterModal('recruiterAppModal');
         loadRecruiterApplications();
     } catch (err) {
@@ -1286,6 +1539,7 @@ async function loadSubscriptionDashboard() {
         try { seats = JSON.parse(mySub.teamSeatsJson || '[]'); } catch (e) {}
         recruiterState.teamSeats = seats;
         renderTeamSeats();
+        loadPaymentTransactions();
     } catch (err) {
         recruiterToast("Lỗi tải gói dịch vụ: " + err.message, "error");
     }
@@ -1343,7 +1597,20 @@ async function removeTeamSeat(idx) {
     renderTeamSeats();
 }
 
-async function upgradeSubscriptionPlan(planCode) {
+let currentCheckoutOrder = { orderType: 'Plan', planCode: 'Pro', credits: 20, paymentMethod: 'VietQR', amount: 0 };
+
+function upgradeSubscriptionPlan(planCode) {
+    const plan = (recruiterState.plans || []).find(p => p.code === planCode);
+    const defaultPrices = { 'Pro': 2500000, 'Enterprise': 6500000, 'Free': 0 };
+    const amount = plan ? Number(plan.priceMonthly || 0) : (defaultPrices[planCode] ?? 0);
+    if (amount === 0) {
+        submitDirectFreeUpgrade(planCode);
+        return;
+    }
+    openPaymentModal('Plan', planCode, 0, plan ? plan.name : `Gói ${planCode}`, amount);
+}
+
+async function submitDirectFreeUpgrade(planCode) {
     try {
         const res = await recruiterFetch('/api/Subscription/upgrade', {
             method: 'POST',
@@ -1356,16 +1623,189 @@ async function upgradeSubscriptionPlan(planCode) {
     }
 }
 
-async function buyExtraCredits(credits) {
+function buyExtraCredits(credits) {
+    const amount = credits * 50000;
+    openPaymentModal('Credits', `CREDITS_${credits}`, credits, `Nạp thêm +${credits} Credit mở khóa CV`, amount);
+}
+
+function ensurePaymentModalExists() {
+    if (document.getElementById('paymentCheckoutModal')) return;
+    const div = document.createElement('div');
+    div.id = 'paymentCheckoutModal';
+    div.className = 'admin-modal-overlay';
+    div.innerHTML = `
+        <div class="admin-modal-card" style="max-width:540px;">
+            <div class="admin-modal-header">
+                <h3 style="font-size:1.1rem; font-weight:800;"><i class="fa-solid fa-credit-card" style="color:#059669;"></i> Thanh toán Gói Doanh nghiệp</h3>
+                <button class="btn-action" onclick="closeRecruiterModal('paymentCheckoutModal')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="admin-modal-body" style="padding:20px;">
+                <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:14px; margin-bottom:16px;">
+                    <div style="font-size:0.8rem; color:#64748b; font-weight:600;">Đơn hàng nâng cấp / nạp dịch vụ</div>
+                    <div id="payItemTitle" style="font-size:1.08rem; font-weight:800; color:#0f172a; margin:4px 0;">Gói Pro</div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; padding-top:8px; border-top:1px dashed #cbd5e1;">
+                        <span style="font-size:0.85rem; color:#475569;">Tổng thanh toán:</span>
+                        <span id="payAmountText" style="font-size:1.25rem; font-weight:800; color:#059669;">2.500.000 VNĐ</span>
+                    </div>
+                </div>
+                <div style="margin-bottom:16px;">
+                    <label style="display:block; font-size:0.84rem; font-weight:700; color:#334155; margin-bottom:8px;">Chọn phương thức thanh toán:</label>
+                    <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:10px;">
+                        <button type="button" class="pay-method-btn active" data-method="VietQR" onclick="selectPaymentMethod('VietQR', this)" style="padding:10px; border:2px solid #4f46e5; background:#eef2ff; border-radius:10px; cursor:pointer; font-weight:700; font-size:0.82rem; color:#312e81;">
+                            <i class="fa-solid fa-qrcode" style="display:block; font-size:1.2rem; margin-bottom:4px;"></i> VietQR
+                        </button>
+                        <button type="button" class="pay-method-btn" data-method="MoMo" onclick="selectPaymentMethod('MoMo', this)" style="padding:10px; border:1.5px solid #e2e8f0; background:#fff; border-radius:10px; cursor:pointer; font-weight:700; font-size:0.82rem; color:#334155;">
+                            <i class="fa-solid fa-wallet" style="display:block; font-size:1.2rem; margin-bottom:4px; color:#d82d8b;"></i> Ví MoMo
+                        </button>
+                        <button type="button" class="pay-method-btn" data-method="VNPay" onclick="selectPaymentMethod('VNPay', this)" style="padding:10px; border:1.5px solid #e2e8f0; background:#fff; border-radius:10px; cursor:pointer; font-weight:700; font-size:0.82rem; color:#334155;">
+                            <i class="fa-solid fa-building-columns" style="display:block; font-size:1.2rem; margin-bottom:4px; color:#005baa;"></i> VNPay
+                        </button>
+                    </div>
+                </div>
+                <div id="payQrBox" style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:12px; padding:14px; text-align:center; margin-bottom:16px;">
+                    <div id="payQrTitle" style="font-size:0.84rem; font-weight:700; color:#166534; margin-bottom:8px;">Quét mã QR bằng App Ngân hàng để thanh toán 24/7</div>
+                    <div style="display:inline-flex; padding:8px; background:#fff; border-radius:12px; border:1px solid #cbd5e1; margin-bottom:8px; box-shadow:0 4px 12px rgba(0,0,0,0.06);">
+                        <img id="payQrImage" src="" alt="Mã QR thanh toán" style="width:185px; height:auto; max-height:220px; object-fit:contain; border-radius:8px; display:block;" />
+                    </div>
+                    <div id="payQrAccountInfo" style="font-size:0.78rem; color:#15803d;">Ngân hàng MB Bank • STK: <strong>0988886666</strong> • Nội dung: <strong id="payTransferNote">CAREERVIBE PRO</strong></div>
+                </div>
+                <div style="margin-bottom:14px;">
+                    <label style="display:block; font-size:0.82rem; font-weight:600; color:#475569; margin-bottom:4px;">Ghi chú giao dịch (Tùy chọn)</label>
+                    <input type="text" id="payNoteInput" placeholder="VD: Thanh toán gói tháng 12 cho phòng HR" style="width:100%; padding:8px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.85rem;">
+                </div>
+                <button type="button" id="payConfirmBtn" onclick="submitPaymentCheckout()" style="width:100%; background:linear-gradient(135deg, #059669, #10b981); color:#fff; border:none; padding:12px; border-radius:10px; font-weight:800; font-size:0.95rem; cursor:pointer;">
+                    <i class="fa-solid fa-shield-check"></i> Xác nhận Thanh toán &amp; Gửi Admin duyệt
+                </button>
+            </div>
+        </div>
+    `;
+    document.body.appendChild(div);
+}
+
+function updatePaymentQrImage() {
+    const qrImg = document.getElementById('payQrImage');
+    const qrTitle = document.getElementById('payQrTitle');
+    const qrInfo = document.getElementById('payQrAccountInfo');
+    if (!qrImg) return;
+
+    const amount = Number(currentCheckoutOrder.amount || 0);
+    const transferNote = `CAREERVIBE ${(currentCheckoutOrder.planCode || 'PRO').toUpperCase()}`;
+    const method = currentCheckoutOrder.paymentMethod || 'VietQR';
+
+    if (method === 'VietQR') {
+        qrImg.src = `https://img.vietqr.io/image/MB-0988886666-compact2.png?amount=${amount}&addInfo=${encodeURIComponent(transferNote)}&accountName=${encodeURIComponent('CAREERVIBE PLATFORM')}`;
+        if (qrTitle) qrTitle.textContent = 'Quét mã VietQR bằng App Ngân hàng (tự điền số tiền & nội dung)';
+        if (qrInfo) qrInfo.innerHTML = `Ngân hàng MB Bank • STK: <strong>0988886666</strong> • Nội dung: <strong id="payTransferNote">${escapeHtml(transferNote)}</strong>`;
+    } else if (method === 'MoMo') {
+        qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&color=d82d8b&data=${encodeURIComponent(`2|99|0988886666|CAREERVIBE|info@careervibe.vn|0|0|${amount}|${transferNote}|transfer_myqr`)}`;
+        if (qrTitle) qrTitle.textContent = 'Quét mã QR bằng Ví điện tử MoMo';
+        if (qrInfo) qrInfo.innerHTML = `Ví MoMo: <strong>0988886666</strong> • Số tiền: <strong>${amount.toLocaleString('vi-VN')} VNĐ</strong> • Nội dung: <strong>${escapeHtml(transferNote)}</strong>`;
+    } else {
+        qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&color=005baa&data=${encodeURIComponent(`VNPAY|CAREERVIBE|0988886666|${amount}|${transferNote}`)}`;
+        if (qrTitle) qrTitle.textContent = 'Quét mã VNPAY-QR qua ứng dụng Ngân hàng / VNPay';
+        if (qrInfo) qrInfo.innerHTML = `Cổng VNPay • Mã đơn: <strong>${escapeHtml(transferNote)}</strong> • Số tiền: <strong>${amount.toLocaleString('vi-VN')} VNĐ</strong>`;
+    }
+}
+
+function openPaymentModal(orderType, planCode, credits, title, amount) {
+    ensurePaymentModalExists();
+    currentCheckoutOrder = { orderType, planCode, credits, paymentMethod: 'VietQR', amount };
+    const titleEl = document.getElementById('payItemTitle');
+    const amtEl = document.getElementById('payAmountText');
+    const noteEl = document.getElementById('payTransferNote');
+    const noteInput = document.getElementById('payNoteInput');
+
+    if (titleEl) titleEl.textContent = title;
+    if (amtEl) amtEl.textContent = `${Number(amount).toLocaleString('vi-VN')} VNĐ`;
+    if (noteEl) noteEl.textContent = `CAREERVIBE ${planCode.toUpperCase()}`;
+    if (noteInput) noteInput.value = '';
+
+    document.querySelectorAll('.pay-method-btn').forEach(btn => {
+        const isFirst = btn.getAttribute('data-method') === 'VietQR';
+        btn.style.border = isFirst ? '2px solid #4f46e5' : '1.5px solid #e2e8f0';
+        btn.style.background = isFirst ? '#eef2ff' : '#fff';
+    });
+
+    updatePaymentQrImage();
+    openRecruiterModal('paymentCheckoutModal');
+}
+
+function selectPaymentMethod(method, btnEl) {
+    currentCheckoutOrder.paymentMethod = method;
+    document.querySelectorAll('.pay-method-btn').forEach(btn => {
+        btn.style.border = '1.5px solid #e2e8f0';
+        btn.style.background = '#fff';
+    });
+    if (btnEl) {
+        btnEl.style.border = '2px solid #4f46e5';
+        btnEl.style.background = '#eef2ff';
+    }
+    updatePaymentQrImage();
+}
+
+async function submitPaymentCheckout() {
+    const btn = document.getElementById('payConfirmBtn');
+    const note = document.getElementById('payNoteInput')?.value.trim() || '';
+    if (btn) btn.disabled = true;
+
     try {
-        const res = await recruiterFetch('/api/Subscription/buy-credits', {
+        const res = await recruiterFetch('/api/Subscription/checkout', {
             method: 'POST',
-            body: JSON.stringify({ credits })
+            body: JSON.stringify({
+                orderType: currentCheckoutOrder.orderType,
+                planCode: currentCheckoutOrder.planCode,
+                credits: currentCheckoutOrder.credits,
+                paymentMethod: currentCheckoutOrder.paymentMethod,
+                note
+            })
         });
-        recruiterToast(res.message);
+        closeRecruiterModal('paymentCheckoutModal');
+        recruiterToast(res.message || 'Thanh toán thành công!');
         loadSubscriptionDashboard();
     } catch (err) {
-        recruiterToast(err.message, "error");
+        recruiterToast('Lỗi thanh toán: ' + err.message, 'error');
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+
+async function loadPaymentTransactions() {
+    const tbody = document.getElementById('subTransactionsBody');
+    if (!tbody) return;
+    try {
+        const list = await recruiterFetch('/api/Subscription/transactions');
+        if (!list || list.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#64748b; padding:18px;">Chưa có giao dịch thanh toán nào.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = list.map(t => {
+            const dt = t.paidAt || t.createdAt;
+            const dateStr = dt ? new Date(dt).toLocaleString('vi-VN') : '';
+            const amtStr = `${Number(t.amount || 0).toLocaleString('vi-VN')} VNĐ`;
+            let statusBadge = '';
+            if (t.status === 'Pending') {
+                statusBadge = `<span class="badge" style="background:#fef3c7; color:#b45309; font-weight:700;">⏳ Chờ Admin duyệt</span>`;
+            } else if (t.status === 'Completed') {
+                statusBadge = `<span class="badge badge-active">✅ Đã duyệt &amp; Kích hoạt</span>`;
+            } else {
+                statusBadge = `<span class="badge" style="background:#fee2e2; color:#b91c1c; font-weight:700;">❌ Bị từ chối</span>`;
+            }
+            return `
+                <tr>
+                    <td><strong>${escapeHtml(t.transactionCode)}</strong></td>
+                    <td>
+                        <div>${escapeHtml(t.planName || t.planCode)}</div>
+                        ${t.note ? `<div style="font-size:0.74rem; color:#64748b;">${escapeHtml(t.note)}</div>` : ''}
+                    </td>
+                    <td><span class="badge" style="background:#eef2ff; color:#4338ca;">${escapeHtml(t.paymentMethod)}</span></td>
+                    <td style="font-weight:700; color:#059669;">${amtStr}</td>
+                    <td>${statusBadge}</td>
+                    <td style="font-size:0.8rem; color:#64748b;">${dateStr}</td>
+                </tr>
+            `;
+        }).join('');
+    } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#ef4444;">Lỗi: ${escapeHtml(err.message)}</td></tr>`;
     }
 }
 

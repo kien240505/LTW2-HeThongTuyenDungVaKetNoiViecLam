@@ -504,12 +504,34 @@
                 </div>
 
                 <!-- Team Seats -->
-                <div class="admin-card" style="padding:20px;">
+                <div class="admin-card" style="padding:20px; margin-bottom:24px;">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
                         <h3 style="margin:0; font-size:1.05rem; font-weight:800;"><i class="fa-solid fa-users-gear" style="color:#7c3aed;"></i> Thành viên nhóm cùng quản lý ATS (Seats)</h3>
                         <button type="button" class="btn-recruiter-primary" onclick="addTeamSeatPrompt()"><i class="fa-solid fa-user-plus"></i> Thêm thành viên (HR / Tech Lead)</button>
                     </div>
                     <div id="teamSeatsList" style="display:flex; flex-direction:column; gap:8px;"></div>
+                </div>
+
+                <!-- Payment Transactions History -->
+                <div class="admin-card" style="padding:20px;">
+                    <h3 style="margin:0 0 14px 0; font-size:1.05rem; font-weight:800;"><i class="fa-solid fa-receipt" style="color:#059669;"></i> Lịch sử Thanh toán Gói Doanh nghiệp</h3>
+                    <div class="admin-table-wrapper">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>Mã giao dịch</th>
+                                    <th>Dịch vụ / Gói</th>
+                                    <th>Phương thức</th>
+                                    <th>Số tiền</th>
+                                    <th>Trạng thái</th>
+                                    <th>Thời gian</th>
+                                </tr>
+                            </thead>
+                            <tbody id="subTransactionsBody">
+                                <tr><td colspan="6" style="text-align:center; color:#64748b; padding:18px;">Đang tải lịch sử thanh toán...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
 
@@ -680,10 +702,62 @@
         </div>
     </div>
 
+    <!-- Modal: Thanh toán Gói Doanh nghiệp -->
+    <div id="paymentCheckoutModal" class="admin-modal-overlay">
+        <div class="admin-modal-card" style="max-width:540px;">
+            <div class="admin-modal-header">
+                <h3 style="font-size:1.1rem; font-weight:800;"><i class="fa-solid fa-credit-card" style="color:#059669;"></i> Thanh toán Gói Doanh nghiệp</h3>
+                <button class="btn-action" onclick="closeRecruiterModal('paymentCheckoutModal')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="admin-modal-body" style="padding:20px;">
+                <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:14px; margin-bottom:16px;">
+                    <div style="font-size:0.8rem; color:#64748b; font-weight:600;">Đơn hàng nâng cấp / nạp dịch vụ</div>
+                    <div id="payItemTitle" style="font-size:1.08rem; font-weight:800; color:#0f172a; margin:4px 0;">Gói Pro</div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; padding-top:8px; border-top:1px dashed #cbd5e1;">
+                        <span style="font-size:0.85rem; color:#475569;">Tổng thanh toán:</span>
+                        <span id="payAmountText" style="font-size:1.25rem; font-weight:800; color:#059669;">2.000.000 VNĐ</span>
+                    </div>
+                </div>
+
+                <div style="margin-bottom:16px;">
+                    <label style="display:block; font-size:0.84rem; font-weight:700; color:#334155; margin-bottom:8px;">Chọn phương thức thanh toán:</label>
+                    <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:10px;">
+                        <button type="button" class="pay-method-btn active" data-method="VietQR" onclick="selectPaymentMethod('VietQR', this)" style="padding:10px; border:2px solid #4f46e5; background:#eef2ff; border-radius:10px; cursor:pointer; font-weight:700; font-size:0.82rem; color:#312e81;">
+                            <i class="fa-solid fa-qrcode" style="display:block; font-size:1.2rem; margin-bottom:4px;"></i> VietQR
+                        </button>
+                        <button type="button" class="pay-method-btn" data-method="MoMo" onclick="selectPaymentMethod('MoMo', this)" style="padding:10px; border:1.5px solid #e2e8f0; background:#fff; border-radius:10px; cursor:pointer; font-weight:700; font-size:0.82rem; color:#334155;">
+                            <i class="fa-solid fa-wallet" style="display:block; font-size:1.2rem; margin-bottom:4px; color:#d82d8b;"></i> Ví MoMo
+                        </button>
+                        <button type="button" class="pay-method-btn" data-method="VNPay" onclick="selectPaymentMethod('VNPay', this)" style="padding:10px; border:1.5px solid #e2e8f0; background:#fff; border-radius:10px; cursor:pointer; font-weight:700; font-size:0.82rem; color:#334155;">
+                            <i class="fa-solid fa-building-columns" style="display:block; font-size:1.2rem; margin-bottom:4px; color:#005baa;"></i> VNPay
+                        </button>
+                    </div>
+                </div>
+
+                <div id="payQrBox" style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:12px; padding:14px; text-align:center; margin-bottom:16px;">
+                    <div id="payQrTitle" style="font-size:0.84rem; font-weight:700; color:#166534; margin-bottom:8px;">Quét mã QR bằng App Ngân hàng để thanh toán 24/7</div>
+                    <div style="display:inline-flex; padding:8px; background:#fff; border-radius:12px; border:1px solid #cbd5e1; margin-bottom:8px; box-shadow:0 4px 12px rgba(0,0,0,0.06);">
+                        <img id="payQrImage" src="https://img.vietqr.io/image/MB-0988886666-compact2.png?amount=2500000&addInfo=CAREERVIBE%20PRO&accountName=CAREERVIBE%20PLATFORM" alt="Mã QR thanh toán" style="width:185px; height:auto; max-height:220px; object-fit:contain; border-radius:8px; display:block;" />
+                    </div>
+                    <div id="payQrAccountInfo" style="font-size:0.78rem; color:#15803d;">Ngân hàng MB Bank • STK: <strong>0988886666</strong> • Nội dung: <strong id="payTransferNote">CAREERVIBE PRO</strong></div>
+                </div>
+
+                <div style="margin-bottom:14px;">
+                    <label style="display:block; font-size:0.82rem; font-weight:600; color:#475569; margin-bottom:4px;">Ghi chú giao dịch (Tùy chọn)</label>
+                    <input type="text" id="payNoteInput" placeholder="VD: Thanh toán gói tháng 12 cho phòng HR" style="width:100%; padding:8px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.85rem;">
+                </div>
+
+                <button type="button" id="payConfirmBtn" onclick="submitPaymentCheckout()" style="width:100%; background:linear-gradient(135deg, #059669, #10b981); color:#fff; border:none; padding:12px; border-radius:10px; font-weight:800; font-size:0.95rem; cursor:pointer;">
+                    <i class="fa-solid fa-shield-check"></i> Xác nhận Thanh toán &amp; Kích hoạt ngay
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Toast Notification Container -->
     <div id="recruiterToastContainer" style="position:fixed; bottom:24px; right:24px; display:flex; flex-direction:column; gap:8px; z-index:99999;"></div>
 
     <!-- Recruiter Logic JS -->
-    <script src="js/recruiter.js?v=5.0"></script>
+    <script src="js/recruiter.js?v=7.0"></script>
 </body>
 </html>
