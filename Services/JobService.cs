@@ -27,9 +27,10 @@ public class JobService : IJobService
         string? keyword = null,
         string? location = null,
         string? jobType = null,
-        int? categoryId = null)
+        int? categoryId = null,
+        bool includeUnapproved = false)
     {
-        var jobs = await repository.GetAllAsync(keyword, location, jobType, categoryId);
+        var jobs = await repository.GetAllAsync(keyword, location, jobType, categoryId, includeUnapproved);
         return jobs.Select(ToResponse).ToList();
     }
 
@@ -49,6 +50,8 @@ public class JobService : IJobService
 
         var job = new Job();
         ApplyRequest(job, request, companyResult.Data);
+        job.ApprovalStatus = "Pending";
+        job.IsActive = false;
 
         await repository.AddAsync(job);
         await repository.SaveChangesAsync();
@@ -72,6 +75,12 @@ public class JobService : IJobService
         }
 
         ApplyRequest(job, request, companyResult.Data);
+        if (job.ApprovalStatus == "Rejected")
+        {
+            job.ApprovalStatus = "Pending";
+            job.IsActive = false;
+            job.AdminReviewNote = null;
+        }
         await repository.SaveChangesAsync();
 
         var updatedJob = await repository.GetByIdAsync(id);
@@ -147,6 +156,8 @@ public class JobService : IJobService
         IsBoosted = job.IsBoosted,
         IsUrgent = job.IsUrgent,
         ViewCount = job.ViewCount,
+        ApprovalStatus = job.ApprovalStatus,
+        AdminReviewNote = job.AdminReviewNote,
         Skills = job.JobSkills?.Select(js => js.Skill?.Name ?? "").Where(s => !string.IsNullOrEmpty(s)).ToList() ?? new List<string>()
     };
 }

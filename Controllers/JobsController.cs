@@ -67,7 +67,12 @@ public class JobsController : ControllerBase
                 CategoryName = j.Category != null ? j.Category.Name : null,
                 Deadline = j.Deadline,
                 CreatedAt = j.CreatedAt,
-                IsActive = j.IsActive
+                IsActive = j.IsActive,
+                IsBoosted = j.IsBoosted,
+                IsUrgent = j.IsUrgent,
+                ViewCount = j.ViewCount,
+                ApprovalStatus = j.ApprovalStatus,
+                AdminReviewNote = j.AdminReviewNote
             })
             .ToListAsync();
 
@@ -92,10 +97,29 @@ public class JobsController : ControllerBase
         [FromQuery] string? keyword,
         [FromQuery] string? location,
         [FromQuery] string? jobType,
-        [FromQuery] int? categoryId)
+        [FromQuery] int? categoryId,
+        [FromQuery] bool includeUnapproved = false)
     {
-        var jobs = await _jobService.GetAllAsync(keyword, location, jobType, categoryId);
+        var allowUnapproved = includeUnapproved && (User.IsInRole("Admin") || User.IsInRole("Moderator"));
+        var jobs = await _jobService.GetAllAsync(keyword, location, jobType, categoryId, allowUnapproved);
         return Ok(jobs);
+    }
+
+    /// <summary>
+    /// Lấy top 10 tin tuyển dụng nổi bật (Quảng cáo / Sponsored)
+    /// </summary>
+    [HttpGet("featured")]
+    public async Task<ActionResult<IReadOnlyList<JobResponseDto>>> GetFeaturedAds()
+    {
+        var allApproved = await _jobService.GetAllAsync(includeUnapproved: false);
+        var featured = allApproved
+            .OrderByDescending(j => j.IsBoosted)
+            .ThenByDescending(j => j.IsUrgent)
+            .ThenByDescending(j => j.SalaryMax ?? j.Salary)
+            .ThenByDescending(j => j.Id)
+            .Take(10)
+            .ToList();
+        return Ok(featured);
     }
 
     /// <summary>
@@ -104,8 +128,8 @@ public class JobsController : ControllerBase
     [HttpGet("stats")]
     public async Task<IActionResult> GetPublicStats()
     {
-        var totalJobs = await _db.Jobs.CountAsync();
-        var activeJobs = await _db.Jobs.CountAsync(j => j.IsActive);
+        var totalJobs = await _db.Jobs.CountAsync(j => j.IsActive && j.ApprovalStatus == "Approved");
+        var activeJobs = totalJobs;
         var totalCompanies = await _db.Companies.CountAsync();
         var totalUsers = await _db.Users.CountAsync();
         var totalApplications = await _db.Applications.CountAsync();

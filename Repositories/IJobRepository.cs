@@ -4,7 +4,7 @@ namespace JobApi.Repositories;
 
 public interface IJobRepository
 {
-    Task<List<Job>> GetAllAsync(string? keyword, string? location, string? jobType, int? categoryId = null);
+    Task<List<Job>> GetAllAsync(string? keyword, string? location, string? jobType, int? categoryId = null, bool includeUnapproved = false);
 
     Task<Job?> GetByIdAsync(int id, bool tracking = false);
 

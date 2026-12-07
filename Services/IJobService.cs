@@ -9,7 +9,7 @@ public interface IJobService
     /// </summary>
     List<string> GetAll();
 
-    Task<IReadOnlyList<JobResponseDto>> GetAllAsync(string? keyword = null, string? location = null, string? jobType = null, int? categoryId = null);
+    Task<IReadOnlyList<JobResponseDto>> GetAllAsync(string? keyword = null, string? location = null, string? jobType = null, int? categoryId = null, bool includeUnapproved = false);
 
     Task<JobResponseDto?> GetByIdAsync(int id);
 

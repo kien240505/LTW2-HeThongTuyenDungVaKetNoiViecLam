@@ -13,7 +13,7 @@ public class JobRepository : IJobRepository
         this.db = db;
     }
 
-    public async Task<List<Job>> GetAllAsync(string? keyword, string? location, string? jobType, int? categoryId = null)
+    public async Task<List<Job>> GetAllAsync(string? keyword, string? location, string? jobType, int? categoryId = null, bool includeUnapproved = false)
     {
         var query = db.Jobs
             .AsNoTracking()
@@ -21,6 +21,11 @@ public class JobRepository : IJobRepository
             .Include(job => job.Category)
             .Include(job => job.JobSkills).ThenInclude(js => js.Skill)
             .AsQueryable();
+
+        if (!includeUnapproved)
+        {
+            query = query.Where(job => job.IsActive && job.ApprovalStatus == "Approved");
+        }
 
         if (!string.IsNullOrWhiteSpace(keyword))
         {
